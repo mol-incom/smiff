@@ -1,1 +1,7 @@
 .superpowers/
+.claude/settings.local.json
+bin/
+obj/
+*.user
+.vs/
+TestResults/
