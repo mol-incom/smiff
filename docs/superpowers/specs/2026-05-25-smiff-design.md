@@ -32,7 +32,7 @@ These all appear in the "Future work" section so we don't lose them.
 
 ## Architecture
 
-Single ASP.NET Core 9 process. The CLI entrypoint, the web server, the LLM client, and the Git interactions all live in one .NET executable. Blazor Server hosts the UI.
+Single ASP.NET Core 10 process. The CLI entrypoint, the web server, the LLM client, and the Git interactions all live in one .NET executable. Blazor Server hosts the UI. Git operations go through LibGit2Sharp; no `git` CLI dependency.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -50,8 +50,8 @@ Single ASP.NET Core 9 process. The CLI entrypoint, the web server, the LLM clien
 ┌──────────────────────────────────────────────────────────┐
 │  Core (no GitHub awareness)                              │
 │                                                          │
-│  RepoService       — runs git, reads file content @ ref  │
-│  DiffProvider      — produces unified diff left..right   │
+│  RepoService       — LibGit2Sharp: refs, blobs @ ref     │
+│  DiffProvider      — LibGit2Sharp diff left..right       │
 │  Analyzer          — LLM call → segments (v1: one-shot)  │
 │  AnnotationService — line/segment/PR threads in memory   │
 │  ChatService       — LLM ↔ user discussion per thread    │
@@ -98,9 +98,9 @@ record Segment(
     Thread SegmentThread        // empty until used
 );
 
-record Change(Side? Left, Side? Right);    // either side may be null
-record Side(string File, Range LineRange);
-record Range(int FromLine, int ToLine);    // 1-based, inclusive
+record Change(Region? Left, Region? Right);  // either side may be null
+record Region(string File, Range LineRange);
+record Range(int FromLine, int ToLine);      // 1-based, inclusive
 
 record Annotation(
     Guid Id,
@@ -111,8 +111,8 @@ record Annotation(
     bool MarkedForExport        // future GitHub sync flag
 );
 
-record AnchorLine(string File, DiffSide Side, Range LineRange);
-enum DiffSide { Left, Right }
+record AnchorLine(string File, Side Side, Range LineRange);
+enum Side { Left, Right }
 
 record Thread(Guid Id, List<ThreadMessage> Messages);
 record ThreadMessage(Guid Id, MessageRole Role, string Content, DateTimeOffset CreatedAt);
@@ -129,7 +129,7 @@ record ThreadMessage(Guid Id, MessageRole Role, string Content, DateTimeOffset C
 
 ### `Change.Left` and `Change.Right`
 
-Each side identifies an arbitrary region: a file plus a line range. Either may be null, representing pure addition (only `Right`) or pure removal (only `Left`). When both are present, their files may differ — that is how cross-file moves are expressed. The renderer treats `Left → Right` as the visual direction "before → after" but the data does not bake that interpretation in.
+Each side identifies an arbitrary `Region`: a file plus a line range. Either may be null, representing pure addition (only `Right`) or pure removal (only `Left`). When both are present, their files may differ — that is how cross-file moves are expressed. The renderer treats `Left → Right` as the visual direction "before → after" but the data does not bake that interpretation in.
 
 ## Analyzer (v1)
 
@@ -137,8 +137,8 @@ Single-shot LLM call. Deliberately minimal; richer variants are out of scope for
 
 **Input assembly** (server-side, before the LLM call):
 
-1. `git diff <leftRef>..<rightRef> --no-color --unified=10` — wide context so the LLM can reason about surrounding code and extract accurate line numbers.
-2. For each changed file, the full content at `rightRef`. Files over a per-file or aggregate size budget are truncated with a `[truncated]` marker (proposed thresholds: 200 KB per file, 1 MB aggregate). v1 does not attempt cleverness around budget.
+1. Unified diff between `leftRef` and `rightRef` via LibGit2Sharp (`Diff.Compare<Patch>` with a context-line setting equivalent to `--unified=10`) — wide context so the LLM can reason about surrounding code and extract accurate line numbers.
+2. For each changed file, the full content at `rightRef` (read via LibGit2Sharp blob lookup). Files over a per-file or aggregate size budget are truncated with a `[truncated]` marker (proposed thresholds: 200 KB per file, 1 MB aggregate). v1 does not attempt cleverness around budget.
 3. PR title and body as metadata only ("the author described this PR as: …"). The LLM is instructed to derive segmentation from the diff itself, not the description.
 
 **Prompt shape** (sketch; refined during implementation):
@@ -185,7 +185,7 @@ A single full-width, top-to-bottom document. Each segment is a section. No persi
 
 **Threads:** always rendered expanded. Each thread shows its messages as a vertical list with a reply input box at the bottom. Submitting a reply calls the LLM with the relevant context (segment text, the change's code, full thread history). LLM tokens stream into the new assistant message via SignalR.
 
-**File content fetching:** Monaco needs file content for each diff block. A server endpoint `GET /api/blob?ref=<sha>&path=<path>` shells out to `git show <ref>:<path>` and returns the content. Results are cached per `(ref, path)` in process memory for the session lifetime.
+**File content fetching:** Monaco needs file content for each diff block. A server endpoint `GET /api/blob?ref=<sha>&path=<path>` reads the blob via LibGit2Sharp and returns the content. Results are cached per `(ref, path)` in process memory for the session lifetime.
 
 **Mark-for-export:** the `MarkedForExport` flag exists in the data model but the UI control is hidden behind a feature flag (defaulted off in v1). It surfaces once GitHub sync is implemented.
 
@@ -201,10 +201,10 @@ No optional arguments in v1.
 
 **Startup sequence:**
 
-1. Verify cwd is inside a git repo (`git rev-parse --show-toplevel`). Exit with a clear error otherwise.
+1. Verify cwd is inside a git repo (`Repository.Discover` from LibGit2Sharp). Exit with a clear error otherwise.
 2. Verify `gh` is on `$PATH` and authenticated (`gh auth status`). Exit with instructions otherwise.
 3. Verify `ANTHROPIC_API_KEY` env var is set. Exit with instructions otherwise.
-4. Resolve PR: `gh pr view <num> --json` for title, author, base and head refs. Fetch refs locally if missing.
+4. Resolve PR: `gh pr view <num> --json` for title, author, base and head refs. If the refs aren't present in the local repo, fetch them — see Open Considerations for the fallback approach.
 5. Pick a free ephemeral port (bind to `127.0.0.1:0`, read assigned port).
 6. Start Kestrel. Print `Open: http://localhost:<port>` to stdout. Do not auto-open the browser.
 7. Kick off the analyzer on a background task. The UI loads showing an "Analyzing…" placeholder and rerenders when the analysis completes.
@@ -222,6 +222,7 @@ A few items not fully settled, called out for the implementation phase:
 - **Markdown rendering trust boundary.** LLM-produced markdown is rendered through `Markdig` and shown to the user. We need to sanitize aggressively (no inline HTML, no script-allowing extensions). Standard Markdig configuration handles this if explicit.
 - **Truncation marker.** When file content is truncated, the LLM should be told *what* was truncated. Marker format and the choice of "what to keep" is left to implementation, with a sensible default of "keep the regions overlapping the diff hunks plus N lines of context on each side".
 - **Concurrency model for ChatService.** A single user clicking through threads quickly may have multiple in-flight LLM streams. The model is "one stream per thread, sequential within a thread, parallel across threads". Cancelling a stream when the user navigates away is desirable but not required for v1.
+- **Fetching missing refs via LibGit2Sharp.** LibGit2Sharp can fetch refs from a remote, but credentialing is awkward — it doesn't transparently use the OS-level git credential helper or SSH agent. If a PR's head ref is missing locally and LibGit2Sharp's fetch fails on credentials, v1 falls back to a one-time `git fetch origin <ref>` shell-out, which inherits the user's normal git auth. All subsequent reads (blobs, diffs, ref resolution) stay on LibGit2Sharp.
 
 ## Future work
 
