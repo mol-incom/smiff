@@ -79,13 +79,20 @@ SMIFF_MODEL=claude-sonnet-4-6 ANTHROPIC_API_KEY=sk-... \
   dotnet $SMIFF analyze <pr-number>
 ```
 
-### `render <analysis-file>`
+### `render <analysis-file> [--port N]`
 
 Starts the local web server using a previously-saved analysis. No LLM
 call is made for rendering; iterate on the UI against a stable input:
 
 ```
 dotnet $SMIFF render smiff-pr1234-20260525-143022.json
+```
+
+By default a free port is picked. Pin one with `--port` (useful when
+iterating so the URL doesn't change between restarts):
+
+```
+dotnet $SMIFF render smiff-pr1234-20260525-143022.json --port 5000
 ```
 
 The tool prints `Open: http://localhost:<port>`. Open that in a browser.

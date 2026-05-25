@@ -9,13 +9,12 @@ public static class RenderCommand
 {
     public static async Task<int> RunAsync(string[] args)
     {
-        if (args.Length != 1)
+        if (!TryParseArgs(args, out var filePath, out var requestedPort))
         {
-            Console.Error.WriteLine("usage: smiff render <analysis-file>");
+            Console.Error.WriteLine("usage: smiff render <analysis-file> [--port <N>]");
             return 1;
         }
 
-        var filePath = args[0];
         if (!File.Exists(filePath))
         {
             Console.Error.WriteLine($"file not found: {filePath}");
@@ -39,7 +38,7 @@ public static class RenderCommand
 
         var runner = new ProcessRunner();
         var llm = await CliShared.ResolveLlmProviderAsync(runner, file.Subject.RepoPath, required: false);
-        var port = CliShared.PickFreePort();
+        var port = requestedPort ?? CliShared.PickFreePort();
 
         var session = AnalysisFileIo.ToSession(file);
 
@@ -81,6 +80,38 @@ public static class RenderCommand
 
         await app.RunAsync();
         return 0;
+    }
+
+    private static bool TryParseArgs(string[] args, out string filePath, out int? port)
+    {
+        filePath = "";
+        port = null;
+        string? path = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--port")
+            {
+                if (i + 1 >= args.Length || !int.TryParse(args[i + 1], out var p) || p < 1 || p > 65535)
+                {
+                    Console.Error.WriteLine("--port requires a valid TCP port (1-65535).");
+                    return false;
+                }
+                port = p;
+                i++;
+            }
+            else if (path is null)
+            {
+                path = args[i];
+            }
+            else
+            {
+                Console.Error.WriteLine($"unexpected argument: {args[i]}");
+                return false;
+            }
+        }
+        if (path is null) return false;
+        filePath = path;
+        return true;
     }
 }
 
