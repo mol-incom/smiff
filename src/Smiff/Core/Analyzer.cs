@@ -32,6 +32,8 @@ public sealed class Analyzer
             return;
         }
 
+        _log.Info(BuildPromptLog(session.Source, prompt, diff, files, attempt: 1));
+
         string raw;
         try { raw = await _llm.CompleteAsync(prompt.System, prompt.User, MaxTokens, ct); }
         catch (Exception ex)
@@ -46,6 +48,7 @@ public sealed class Analyzer
             _log.Warn($"First analyzer JSON parse failed: {error}");
             var retryPrompt = prompt.User + "\n\nYour previous response was not valid JSON. " +
                               "Return ONLY a JSON object matching the schema.";
+            _log.Info($"Analyzer retry: user prompt {retryPrompt.Length} chars (+JSON-only nudge)");
             try { raw = await _llm.CompleteAsync(prompt.System, retryPrompt, MaxTokens, ct); }
             catch (Exception ex)
             {
@@ -65,6 +68,25 @@ public sealed class Analyzer
         var (segments, annotations) = Materialize(parsed!);
         session.Analysis = new Analysis(AnalysisStatus.Done, segments, null);
         session.Annotations.AddRange(annotations);
+    }
+
+    private static string BuildPromptLog(
+        SourceMetadata source, PromptPair prompt, string diff,
+        IDictionary<string, string> files, int attempt)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"Analyzer LLM call (attempt {attempt}):");
+        sb.AppendLine($"  PR #{source.PrNumber} \"{source.Title}\" by {source.Author}");
+        sb.AppendLine($"  system: {prompt.System.Length} chars, user: {prompt.User.Length} chars");
+        sb.AppendLine($"  diff: {diff.Length} chars");
+        var filesAggregate = files.Sum(f => System.Text.Encoding.UTF8.GetByteCount(f.Value));
+        sb.AppendLine($"  files ({files.Count}, {filesAggregate} bytes total):");
+        foreach (var (path, content) in files)
+            sb.AppendLine($"    {path}: {System.Text.Encoding.UTF8.GetByteCount(content)} bytes");
+        sb.AppendLine("  --- system prompt ---");
+        sb.AppendLine(prompt.System);
+        sb.Append("  --- end system prompt ---");
+        return sb.ToString();
     }
 
     private static bool TryParse(string raw, out RawResponse? parsed, out string error)

@@ -23,6 +23,7 @@ public class AnnotationCardTests : Bunit.TestContext
         Services.AddSingleton(store);
         Services.AddSingleton(new AnnotationService(store));
         Services.AddSingleton<ILlmClient>(new FakeLlmClient());
+        Services.AddSingleton<IAnalyzerLog>(new NullAnalyzerLog());
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

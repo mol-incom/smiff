@@ -12,7 +12,7 @@ public class ChatServiceTests
     {
         var fake = new FakeLlmClient();
         fake.StreamResponses.Enqueue(new[] { "Hello", ", ", "world" });
-        var svc = new ChatService(fake);
+        var svc = new ChatService(fake, new NullAnalyzerLog());
 
         var collected = new List<string>();
         await foreach (var chunk in svc.StreamAsync(
@@ -34,7 +34,7 @@ public class ChatServiceTests
     {
         var fake = new FakeLlmClient();
         fake.StreamResponses.Enqueue(Array.Empty<string>());
-        var svc = new ChatService(fake);
+        var svc = new ChatService(fake, new NullAnalyzerLog());
 
         await foreach (var _ in svc.StreamAsync("system text",
             new List<ThreadMessage>

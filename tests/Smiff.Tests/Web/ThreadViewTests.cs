@@ -22,6 +22,7 @@ public class ThreadViewTests : Bunit.TestContext
         Services.AddSingleton(store);
         Services.AddSingleton(anno);
         Services.AddSingleton<ILlmClient>(_fake);
+        Services.AddSingleton<IAnalyzerLog>(new NullAnalyzerLog());
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
 
