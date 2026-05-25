@@ -1,0 +1,54 @@
+@inject SessionStore Sessions
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="change-block">
+    <div class="change-label">
+        @if (Change.Left is { } l && Change.Right is { } r)
+        {
+            <span>@l.File:@l.LineRange.FromLine–@l.LineRange.ToLine</span>
+            <span class="arrow"> ↔ </span>
+            <span>@r.File:@r.LineRange.FromLine–@r.LineRange.ToLine</span>
+        }
+        else if (Change.Right is { } addedR)
+        {
+            <span class="added-tag">Added</span>
+            <span>@addedR.File:@addedR.LineRange.FromLine–@addedR.LineRange.ToLine</span>
+        }
+        else if (Change.Left is { } removedL)
+        {
+            <span class="removed-tag">Removed</span>
+            <span>@removedL.File:@removedL.LineRange.FromLine–@removedL.LineRange.ToLine</span>
+        }
+    </div>
+    <div class="monaco-mount" id="@_elementId" style="height: 320px"></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Change Change { get; set; } = default!;
+
+    private readonly string _elementId = $"mount-{Guid.NewGuid():N}";
+    private bool _rendered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _rendered) return;
+        _rendered = true;
+        var s = Sessions.Current;
+        if (Change.Left is { } l && Change.Right is { } r)
+            await JS.InvokeVoidAsync("smiffMonaco.renderDiff",
+                _elementId, s.LeftRef, l.File, s.RightRef, r.File);
+        else if (Change.Right is { } addedR)
+            await JS.InvokeVoidAsync("smiffMonaco.renderSingle",
+                _elementId, s.RightRef, addedR.File, "right");
+        else if (Change.Left is { } removedL)
+            await JS.InvokeVoidAsync("smiffMonaco.renderSingle",
+                _elementId, s.LeftRef, removedL.File, "left");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("smiffMonaco.dispose", _elementId); }
+        catch { /* unmount race */ }
+    }
+}

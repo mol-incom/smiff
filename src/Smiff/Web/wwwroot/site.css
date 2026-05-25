@@ -7,3 +7,13 @@ main.doc { max-width: 980px; margin: 0 auto; padding: 24px 32px 80px; }
 code { font: 12px/1 ui-monospace, "SF Mono", Consolas, monospace;
        background: var(--code); padding: 1px 4px; border-radius: 3px; }
 h1, h2, h3 { margin: 24px 0 8px; line-height: 1.2; }
+.change-block { margin: 12px 0; border: 1px solid var(--border); border-radius: 4px;
+                background: var(--bg); }
+.change-label { padding: 6px 10px; background: var(--code); font: 12px/1.4 ui-monospace, monospace;
+                color: var(--muted); border-bottom: 1px solid var(--border); }
+.change-label .arrow { color: var(--fg); }
+.added-tag, .removed-tag { display: inline-block; padding: 1px 6px; border-radius: 3px;
+                            margin-right: 6px; font-weight: 600; }
+.added-tag { background: #dff0d8; color: #2c662d; }
+.removed-tag { background: #f0d8d8; color: #6f1d1d; }
+.monaco-mount { width: 100%; }
