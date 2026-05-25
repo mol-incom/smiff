@@ -1,0 +1,38 @@
+@inject SessionStore Sessions
+@inject AnnotationService Annotations
+
+<header class="bar">
+    <div class="bar-left">
+        <strong>PR #@s.Source.PrNumber</strong>
+        <span class="sep">·</span>
+        <span>@s.Source.Title</span>
+        <span class="sep">·</span>
+        <span class="muted">by @@@s.Source.Author</span>
+    </div>
+    <div class="bar-right">
+        <code>@s.LeftRef[..8] … @s.RightRef[..8]</code>
+        <button class="pr-thread-btn" @onclick="TogglePrThread">💬 PR thread</button>
+    </div>
+</header>
+
+@if (_showPrThread)
+{
+    <div class="pr-thread-panel">
+        <AnnotationCard Annotation="@EnsurePrAnnotation()" />
+    </div>
+}
+
+@code {
+    private Session s => Sessions.Current;
+    private bool _showPrThread;
+    private Annotation? _prAnn;
+
+    private void TogglePrThread() => _showPrThread = !_showPrThread;
+
+    private Annotation EnsurePrAnnotation()
+    {
+        _prAnn ??= Annotations.PrLevel().FirstOrDefault()
+                  ?? Annotations.AddUser(null, null, "");
+        return _prAnn;
+    }
+}

@@ -28,3 +28,14 @@ h1, h2, h3 { margin: 24px 0 8px; line-height: 1.2; }
 .thread form { display: flex; gap: 6px; margin-top: 4px; }
 .thread textarea { flex: 1; resize: vertical; font: inherit; padding: 4px 6px; }
 .thread button { padding: 4px 10px; }
+.bar { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--border);
+       padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;
+       z-index: 10; }
+.bar .sep { margin: 0 6px; color: var(--muted); }
+.bar .muted { color: var(--muted); }
+.pr-thread-btn { margin-left: 8px; padding: 4px 10px; }
+.pr-thread-panel { max-width: 980px; margin: 0 auto; padding: 8px 32px; }
+.segment { margin: 32px 0; }
+.segment h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.seg-desc p { margin: 6px 0; }
+.error { color: #a02020; background: #fff0f0; padding: 8px 12px; border-radius: 4px; }

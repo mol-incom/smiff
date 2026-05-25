@@ -2,17 +2,23 @@
 @rendermode InteractiveServer
 @inject SessionStore Sessions
 
+<HeaderBar />
+
 <main class="doc">
-    <h1>smiff</h1>
-    @if (Sessions.HasSession)
+    @if (Sessions.Current.Analysis.Status == AnalysisStatus.Pending
+      || Sessions.Current.Analysis.Status == AnalysisStatus.Running)
     {
-        var s = Sessions.Current;
-        <p>PR #@s.Source.PrNumber: @s.Source.Title (by @s.Source.Author)</p>
-        <p><code>@s.LeftRef[..8] … @s.RightRef[..8]</code></p>
-        <p>Status: @s.Analysis.Status</p>
+        <p>Analyzing…</p>
+    }
+    else if (Sessions.Current.Analysis.Status == AnalysisStatus.Failed)
+    {
+        <p class="error">Analysis failed: @Sessions.Current.Analysis.Error</p>
     }
     else
     {
-        <p>No session.</p>
+        foreach (var seg in Sessions.Current.Analysis.Segments)
+        {
+            <SegmentSection Segment="seg" />
+        }
     }
 </main>

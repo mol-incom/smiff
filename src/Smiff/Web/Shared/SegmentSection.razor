@@ -1,0 +1,46 @@
+@using Markdig
+@inject AnnotationService Annotations
+
+<section class="segment">
+    <h2>@Segment.Title</h2>
+    <div class="seg-desc">@((MarkupString)Markdig.Markdown.ToHtml(
+        Segment.Description ?? "", MarkdownPipeline))</div>
+
+    @foreach (var change in Segment.Changes)
+    {
+        <ChangeBlock Change="change" />
+        @foreach (var line in LineAnnotationsFor(change))
+        {
+            <AnnotationCard Annotation="line" />
+        }
+    }
+
+    @foreach (var seg in SegmentLevelAnnotations())
+    {
+        <AnnotationCard Annotation="seg" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Segment Segment { get; set; } = default!;
+
+    private static readonly Markdig.MarkdownPipeline MarkdownPipeline =
+        new Markdig.MarkdownPipelineBuilder().DisableHtml().Build();
+
+    private IEnumerable<Annotation> LineAnnotationsFor(Change change)
+    {
+        var all = Annotations.ForSegment(Segment.Id);
+        return all.Where(a => a.Line is { } l && CoversLine(change, l));
+    }
+
+    private IEnumerable<Annotation> SegmentLevelAnnotations() =>
+        Annotations.ForSegment(Segment.Id).Where(a => a.Line is null);
+
+    private static bool CoversLine(Change change, AnchorLine line)
+    {
+        var side = line.Side == Side.Right ? change.Right : change.Left;
+        if (side is null || side.File != line.File) return false;
+        return line.LineRange.FromLine >= side.LineRange.FromLine
+            && line.LineRange.ToLine <= side.LineRange.ToLine;
+    }
+}
