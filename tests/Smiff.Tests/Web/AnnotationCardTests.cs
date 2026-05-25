@@ -12,11 +12,14 @@ namespace Smiff.Tests.Web;
 
 public class AnnotationCardTests : Bunit.TestContext
 {
+    private readonly Session _session;
+
     public AnnotationCardTests()
     {
         var store = new SessionStore();
-        store.Set(Session.FromSubject(new ReviewSubject(
-            "/r", "L", "R", new SourceMetadata(SourceKind.GitHubPr, "t", "a", 1, null))));
+        _session = Session.FromSubject(new ReviewSubject(
+            "/r", "L", "R", new SourceMetadata(SourceKind.GitHubPr, "t", "a", 1, null)));
+        store.Set(_session);
         Services.AddSingleton(store);
         Services.AddSingleton(new AnnotationService(store));
         Services.AddSingleton<IAnthropicClient>(new FakeAnthropicClient());
@@ -37,6 +40,7 @@ public class AnnotationCardTests : Bunit.TestContext
                 new(Guid.NewGuid(), MessageRole.Assistant, "Hmm.", DateTimeOffset.UtcNow)
             }),
             MarkedForExport: false);
+        _session.Annotations.Add(ann);
 
         var cut = Render<AnnotationCard>(p => p.Add(c => c.Annotation, ann));
 
@@ -54,6 +58,7 @@ public class AnnotationCardTests : Bunit.TestContext
                 new(Guid.NewGuid(), MessageRole.Assistant, "Segment-level note", DateTimeOffset.UtcNow)
             }),
             false);
+        _session.Annotations.Add(ann);
 
         var cut = Render<AnnotationCard>(p => p.Add(c => c.Annotation, ann));
         cut.Markup.Should().Contain("Segment-level note");

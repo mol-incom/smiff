@@ -1,3 +1,4 @@
+@using Markdig
 @inject SessionStore Sessions
 @inject AnnotationService Annotations
 @inject ChatService Chat
@@ -77,7 +78,7 @@
         string.IsNullOrEmpty(md) ? "" : Markdig.Markdown.ToHtml(md, MarkdownPipeline);
 
     private static readonly Markdig.MarkdownPipeline MarkdownPipeline =
-        new Markdig.MarkdownPipelineBuilder().Build();
+        new Markdig.MarkdownPipelineBuilder().DisableHtml().Build();
 
     public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
 }
