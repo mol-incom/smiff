@@ -1,0 +1,9 @@
+:root { --fg: #1a1a1a; --muted: #666; --bg: #fff; --border: #e1e1e1;
+        --code: #f6f6f6; --accent: #4a90e2; --warn: #f0c000; }
+* { box-sizing: border-box; }
+body { font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+       color: var(--fg); background: var(--bg); margin: 0; }
+main.doc { max-width: 980px; margin: 0 auto; padding: 24px 32px 80px; }
+code { font: 12px/1 ui-monospace, "SF Mono", Consolas, monospace;
+       background: var(--code); padding: 1px 4px; border-radius: 3px; }
+h1, h2, h3 { margin: 24px 0 8px; line-height: 1.2; }

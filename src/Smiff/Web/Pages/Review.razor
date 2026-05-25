@@ -1,0 +1,18 @@
+@page "/"
+@rendermode InteractiveServer
+@inject SessionStore Sessions
+
+<main class="doc">
+    <h1>smiff</h1>
+    @if (Sessions.HasSession)
+    {
+        var s = Sessions.Current;
+        <p>PR #@s.Source.PrNumber: @s.Source.Title (by @s.Source.Author)</p>
+        <p><code>@s.LeftRef[..8] … @s.RightRef[..8]</code></p>
+        <p>Status: @s.Analysis.Status</p>
+    }
+    else
+    {
+        <p>No session.</p>
+    }
+</main>

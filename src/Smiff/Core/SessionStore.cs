@@ -7,6 +7,8 @@ public sealed class SessionStore
     public Session Current =>
         _session ?? throw new InvalidOperationException("Session not initialised.");
 
+    public bool HasSession => _session is not null;
+
     public void Set(Session session)
     {
         if (_session is not null)
