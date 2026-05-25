@@ -54,14 +54,32 @@ public sealed class ClaudeCliClient : ILlmClient
         psi.ArgumentList.Add("--model");
         psi.ArgumentList.Add(_model);
 
+        Console.Error.WriteLine(
+            $"[claude-cli] invoking: {_executable} -p --model {_model} --output-format text " +
+            $"--tools \"\" --disable-slash-commands --no-session-persistence " +
+            $"--system-prompt <{systemPrompt.Length} chars>  (stdin: {userPrompt.Length} chars)");
+
         using var process = new Process { StartInfo = psi };
         process.Start();
+        Console.Error.WriteLine($"[claude-cli] pid={process.Id}");
 
         // Drain stdout/stderr concurrently with writing stdin. A large prompt
         // (diff + files) plus any startup chatter on stderr can fill the kernel
         // pipe buffer (~64KB) and deadlock if we write stdin to completion first.
+        // stderr is streamed line-by-line to our stderr so we can see what
+        // claude is doing in real time.
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        var stderrTask = process.StandardError.ReadToEndAsync(ct);
+        var stderrTask = Task.Run(async () =>
+        {
+            var sb = new StringBuilder();
+            string? line;
+            while ((line = await process.StandardError.ReadLineAsync(ct)) is not null)
+            {
+                Console.Error.WriteLine($"[claude] {line}");
+                sb.AppendLine(line);
+            }
+            return sb.ToString();
+        }, ct);
 
         await process.StandardInput.WriteAsync(userPrompt.AsMemory(), ct);
         process.StandardInput.Close();
@@ -69,6 +87,9 @@ public sealed class ClaudeCliClient : ILlmClient
         await process.WaitForExitAsync(ct);
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
+
+        Console.Error.WriteLine(
+            $"[claude-cli] exit code={process.ExitCode}, stdout {stdout.Length} chars");
 
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
