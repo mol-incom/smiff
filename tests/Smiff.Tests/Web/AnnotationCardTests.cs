@@ -22,7 +22,7 @@ public class AnnotationCardTests : Bunit.TestContext
         store.Set(_session);
         Services.AddSingleton(store);
         Services.AddSingleton(new AnnotationService(store));
-        Services.AddSingleton<IAnthropicClient>(new FakeAnthropicClient());
+        Services.AddSingleton<ILlmClient>(new FakeLlmClient());
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

@@ -3,12 +3,12 @@ using Anthropic.Models.Messages;
 
 namespace Smiff.Llm;
 
-public sealed class AnthropicClient : IAnthropicClient
+public sealed class AnthropicApiClient : ILlmClient
 {
     private readonly Anthropic.AnthropicClient _sdk;
     private readonly string _model;
 
-    public AnthropicClient(string model)
+    public AnthropicApiClient(string model)
     {
         _model = model;
         _sdk = new Anthropic.AnthropicClient();  // reads ANTHROPIC_API_KEY from env

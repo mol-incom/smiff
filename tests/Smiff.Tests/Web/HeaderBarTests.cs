@@ -19,7 +19,7 @@ public class HeaderBarTests : Bunit.TestContext
             new SourceMetadata(SourceKind.GitHubPr, "Add prefs", "alice", 1234, null))));
         Services.AddSingleton(store);
         Services.AddSingleton(new AnnotationService(store));
-        Services.AddSingleton<IAnthropicClient>(new FakeAnthropicClient());
+        Services.AddSingleton<ILlmClient>(new FakeLlmClient());
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

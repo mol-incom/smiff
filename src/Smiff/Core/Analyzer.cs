@@ -13,10 +13,10 @@ public interface IAnalyzerLog
 public sealed class Analyzer
 {
     private const int MaxTokens = 8192;
-    private readonly IAnthropicClient _llm;
+    private readonly ILlmClient _llm;
     private readonly IAnalyzerLog _log;
 
-    public Analyzer(IAnthropicClient llm, IAnalyzerLog log) { _llm = llm; _log = log; }
+    public Analyzer(ILlmClient llm, IAnalyzerLog log) { _llm = llm; _log = log; }
 
     public async Task RunAsync(
         Session session, string diff, IDictionary<string, string> files,

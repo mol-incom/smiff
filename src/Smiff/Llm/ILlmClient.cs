@@ -2,7 +2,7 @@ namespace Smiff.Llm;
 
 public sealed record ChatTurn(string Role, string Content);
 
-public interface IAnthropicClient
+public interface ILlmClient
 {
     Task<string> CompleteAsync(
         string systemPrompt,

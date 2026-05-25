@@ -29,7 +29,7 @@ public class AnalyzerTests
     public async Task Run_ParsesValidJson_StoresSegmentsAndAnnotations()
     {
         var session = MakeSession();
-        var fake = new FakeAnthropicClient();
+        var fake = new FakeLlmClient();
         fake.CompletionResponses.Enqueue(ValidJson);
 
         var analyzer = new Analyzer(fake, new InProcessLog());
@@ -48,7 +48,7 @@ public class AnalyzerTests
     public async Task Run_FirstJsonInvalid_RetriesOnce()
     {
         var session = MakeSession();
-        var fake = new FakeAnthropicClient();
+        var fake = new FakeLlmClient();
         fake.CompletionResponses.Enqueue("not json");
         fake.CompletionResponses.Enqueue(ValidJson);
 
@@ -63,7 +63,7 @@ public class AnalyzerTests
     public async Task Run_BothAttemptsFail_LeavesSessionFailed()
     {
         var session = MakeSession();
-        var fake = new FakeAnthropicClient();
+        var fake = new FakeLlmClient();
         fake.CompletionResponses.Enqueue("garbage");
         fake.CompletionResponses.Enqueue("still garbage");
 

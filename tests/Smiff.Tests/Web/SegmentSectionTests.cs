@@ -20,7 +20,7 @@ public class SegmentSectionTests : Bunit.TestContext
             "/r", "L", "R", new SourceMetadata(SourceKind.GitHubPr, "t", "a", 1, null))));
         Services.AddSingleton(store);
         Services.AddSingleton(new AnnotationService(store));
-        Services.AddSingleton<IAnthropicClient>(new FakeAnthropicClient());
+        Services.AddSingleton<ILlmClient>(new FakeLlmClient());
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

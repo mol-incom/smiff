@@ -2,7 +2,7 @@ using Smiff.Llm;
 
 namespace Smiff.Tests.TestHelpers;
 
-public sealed class FakeAnthropicClient : IAnthropicClient
+public sealed class FakeLlmClient : ILlmClient
 {
     public Queue<string> CompletionResponses { get; } = new();
     public Queue<string[]> StreamResponses { get; } = new();

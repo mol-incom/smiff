@@ -6,9 +6,9 @@ namespace Smiff.Core;
 public sealed class ChatService
 {
     private const int MaxTokens = 2048;
-    private readonly IAnthropicClient _llm;
+    private readonly ILlmClient _llm;
 
-    public ChatService(IAnthropicClient llm) => _llm = llm;
+    public ChatService(ILlmClient llm) => _llm = llm;
 
     public async IAsyncEnumerable<string> StreamAsync(
         string systemContext,

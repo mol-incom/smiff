@@ -10,7 +10,7 @@ public class ChatServiceTests
     [Fact]
     public async Task Stream_EmitsChunksFromUnderlyingClient()
     {
-        var fake = new FakeAnthropicClient();
+        var fake = new FakeLlmClient();
         fake.StreamResponses.Enqueue(new[] { "Hello", ", ", "world" });
         var svc = new ChatService(fake);
 
@@ -32,7 +32,7 @@ public class ChatServiceTests
     [Fact]
     public async Task Stream_PassesSystemAndHistoryToClient()
     {
-        var fake = new FakeAnthropicClient();
+        var fake = new FakeLlmClient();
         fake.StreamResponses.Enqueue(Array.Empty<string>());
         var svc = new ChatService(fake);
 

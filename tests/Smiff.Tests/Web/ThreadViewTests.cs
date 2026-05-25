@@ -11,7 +11,7 @@ namespace Smiff.Tests.Web;
 
 public class ThreadViewTests : Bunit.TestContext
 {
-    private readonly FakeAnthropicClient _fake = new();
+    private readonly FakeLlmClient _fake = new();
 
     public ThreadViewTests()
     {
@@ -21,7 +21,7 @@ public class ThreadViewTests : Bunit.TestContext
         var anno = new AnnotationService(store);
         Services.AddSingleton(store);
         Services.AddSingleton(anno);
-        Services.AddSingleton<IAnthropicClient>(_fake);
+        Services.AddSingleton<ILlmClient>(_fake);
         Services.AddSingleton<ChatService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
 

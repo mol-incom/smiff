@@ -6,7 +6,7 @@ using Smiff.Llm;
 
 var prep = await CliRunner.PrepareAsync(args);
 if (prep is null) return 1;
-var (port, subject, model) = prep.Value;
+var (port, subject, provider, model) = prep;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args });
 builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
@@ -21,7 +21,12 @@ builder.Services.AddSingleton<SessionStore>(_ =>
 builder.Services.AddSingleton(_ => new RepoService(subject.RepoPath));
 builder.Services.AddSingleton<DiffProvider>();
 builder.Services.AddSingleton<AnnotationService>();
-builder.Services.AddSingleton<IAnthropicClient>(_ => new Smiff.Llm.AnthropicClient(model));
+builder.Services.AddSingleton<ILlmClient>(_ => provider switch
+{
+    LlmProvider.OpenAi => new OpenAiClient(model),
+    LlmProvider.ClaudeCli => new ClaudeCliClient(model),
+    _ => new AnthropicApiClient(model),
+});
 builder.Services.AddSingleton<ChatService>();
 builder.Services.AddSingleton<IAnalyzerLog, ConsoleAnalyzerLog>();
 builder.Services.AddSingleton<Analyzer>();

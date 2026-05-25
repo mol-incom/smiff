@@ -8,7 +8,23 @@ document-style local web page with per-annotation chat.
 
 - .NET 10 SDK
 - `gh` CLI, authenticated (`gh auth status` should be green)
-- `ANTHROPIC_API_KEY` env var
+- One LLM provider configured (see below)
+
+## LLM provider
+
+Pick one of three providers via `SMIFF_LLM_PROVIDER` (default: `anthropic`):
+
+| Provider     | `SMIFF_LLM_PROVIDER` | Required          | Default `SMIFF_MODEL` |
+| ------------ | -------------------- | ----------------- | --------------------- |
+| Anthropic API| `anthropic`          | `ANTHROPIC_API_KEY` | `claude-opus-4-7`   |
+| OpenAI API   | `openai`             | `OPENAI_API_KEY`  | `gpt-5`               |
+| Claude CLI   | `claude-cli`         | `claude` on PATH, logged in (`claude /login`) | `claude-opus-4-7` |
+
+The `claude-cli` provider shells out to `claude -p` and uses whatever auth
+Claude Code itself has (subscription OAuth or `ANTHROPIC_API_KEY`). Useful
+when you have a Claude.ai/Claude Code subscription but no standalone API
+key. Note: subscription quotas apply, no real token streaming (output is
+buffered), and it depends on the locally installed `claude` binary.
 
 ## Build
 
@@ -33,6 +49,20 @@ Or, after `dotnet build`, skip the rebuild overhead:
 ```
 cd /path/to/some-cloned-github-repo
 ANTHROPIC_API_KEY=sk-... dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll <pr-number>
+```
+
+OpenAI:
+
+```
+SMIFF_LLM_PROVIDER=openai OPENAI_API_KEY=sk-... \
+  dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
+```
+
+Claude CLI (subscription auth, no API key needed):
+
+```
+SMIFF_LLM_PROVIDER=claude-cli \
+  dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
 ```
 
 Optionally override the model:
