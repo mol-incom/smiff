@@ -15,19 +15,20 @@ public sealed class RepoService : IDisposable
     }
 
     /// <summary>
-    /// Walks upward from <paramref name="startPath"/> looking for a .git
-    /// directory. Returns the discovered repo root, or null.
+    /// Walks upward from <paramref name="startPath"/> to find the working
+    /// directory of the enclosing git repository. Handles worktrees
+    /// (where the gitdir is inside the main repo's .git/worktrees/X)
+    /// by asking libgit2 for the working directory directly.
+    /// Returns null for bare repos or when no repo is found.
     /// </summary>
     public static string? Discover(string startPath)
     {
         var found = Repository.Discover(startPath);
         if (found is null) return null;
-        // Repository.Discover returns the path to the .git directory (with
-        // trailing slash). Normalise to the working directory root.
-        var dotGit = found.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var repoRoot = Path.GetDirectoryName(dotGit);
-        // Normalize the path to handle macOS /private symlink resolution
-        return Path.GetFullPath(repoRoot!);
+        using var repo = new Repository(found);
+        var workdir = repo.Info.WorkingDirectory;
+        if (workdir is null) return null;
+        return Path.GetFullPath(workdir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
     }
 
     public string? ResolveRef(string refOrSha)

@@ -19,10 +19,12 @@ public sealed class GitHubPrAdapter
     {
         var args = new List<string> { "pr", "view", prNumber.ToString(), "--json",
             string.Join(",", JsonFields) };
+        Console.Error.WriteLine($"[gh] cwd={repoPath} args=`gh {string.Join(" ", args)}`");
         var result = await _runner.RunAsync("gh", args, repoPath, ct);
         if (result.ExitCode != 0)
             throw new InvalidOperationException(
-                $"`gh pr view {prNumber}` failed: {result.Stderr.Trim()}");
+                $"`gh pr view {prNumber}` (cwd={repoPath}) failed with exit {result.ExitCode}: " +
+                $"{result.Stderr.Trim()}");
 
         using var doc = JsonDocument.Parse(result.Stdout);
         var root = doc.RootElement;

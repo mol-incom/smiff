@@ -17,9 +17,14 @@ public static class AnalyzeCommand
         var cwdRepo = RepoService.Discover(Environment.CurrentDirectory);
         if (cwdRepo is null)
         {
-            Console.Error.WriteLine("not inside a git repo.");
+            Console.Error.WriteLine(
+                $"not inside a git repo (looked from {Environment.CurrentDirectory}). " +
+                "Note: `dotnet run --project …` resets cwd to the project — invoke the " +
+                "compiled DLL directly (`dotnet path/to/Smiff.dll analyze …`) instead.");
             return 1;
         }
+        Console.Error.WriteLine($"[smiff] cwd={Environment.CurrentDirectory}");
+        Console.Error.WriteLine($"[smiff] repo root={cwdRepo}");
 
         var runner = new ProcessRunner();
         if (!await CliShared.CheckGhAuthAsync(runner, cwdRepo)) return 1;

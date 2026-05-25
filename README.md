@@ -36,18 +36,26 @@ dotnet build
 
 ## Run
 
-`smiff` has two subcommands. Both operate on the git repository in your
-**current working directory** (for `analyze`), so you run them from inside
-the cloned target repo (not from this repo).
+After `dotnet build`, invoke the compiled DLL directly so the calling
+shell's working directory is preserved:
+
+```
+SMIFF=~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll
+```
+
+> **Do not use `dotnet run --project …`** — it resets cwd to the project
+> directory before launching the binary, which breaks `analyze`'s repo
+> discovery and writes the output JSON next to the smiff sources instead
+> of the calling shell's pwd. Use the compiled DLL invocations below.
 
 ### `analyze <pr-number>`
 
-Calls the LLM, writes the analysis to a timestamped JSON file in cwd:
+Run from inside the cloned target repo. Calls the LLM and writes the
+analysis to a timestamped JSON file in cwd:
 
 ```
 cd /path/to/some-cloned-github-repo
-ANTHROPIC_API_KEY=sk-... dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll \
-  analyze <pr-number>
+ANTHROPIC_API_KEY=sk-... dotnet $SMIFF analyze <pr-number>
 # → smiff-pr1234-20260525-143022.json
 ```
 
@@ -55,31 +63,29 @@ OpenAI:
 
 ```
 SMIFF_LLM_PROVIDER=openai OPENAI_API_KEY=sk-... \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
+  dotnet $SMIFF analyze <pr-number>
 ```
 
 Claude CLI (subscription auth, no API key needed):
 
 ```
-SMIFF_LLM_PROVIDER=claude-cli \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
+SMIFF_LLM_PROVIDER=claude-cli dotnet $SMIFF analyze <pr-number>
 ```
 
 Optionally override the model:
 
 ```
 SMIFF_MODEL=claude-sonnet-4-6 ANTHROPIC_API_KEY=sk-... \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
+  dotnet $SMIFF analyze <pr-number>
 ```
 
 ### `render <analysis-file>`
 
-Starts the local web server using a previously-saved analysis. No LLM call
-is made for rendering; iterate on the UI against a stable input:
+Starts the local web server using a previously-saved analysis. No LLM
+call is made for rendering; iterate on the UI against a stable input:
 
 ```
-dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll \
-  render smiff-pr1234-20260525-143022.json
+dotnet $SMIFF render smiff-pr1234-20260525-143022.json
 ```
 
 The tool prints `Open: http://localhost:<port>`. Open that in a browser.
