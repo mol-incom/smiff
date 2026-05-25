@@ -36,44 +36,58 @@ dotnet build
 
 ## Run
 
-`smiff` operates on the git repository in your **current working directory**,
-so you run it from inside the cloned target repo (not from this repo).
+`smiff` has two subcommands. Both operate on the git repository in your
+**current working directory** (for `analyze`), so you run them from inside
+the cloned target repo (not from this repo).
+
+### `analyze <pr-number>`
+
+Calls the LLM, writes the analysis to a timestamped JSON file in cwd:
 
 ```
 cd /path/to/some-cloned-github-repo
-ANTHROPIC_API_KEY=sk-... dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
-```
-
-Or, after `dotnet build`, skip the rebuild overhead:
-
-```
-cd /path/to/some-cloned-github-repo
-ANTHROPIC_API_KEY=sk-... dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll <pr-number>
+ANTHROPIC_API_KEY=sk-... dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll \
+  analyze <pr-number>
+# → smiff-pr1234-20260525-143022.json
 ```
 
 OpenAI:
 
 ```
 SMIFF_LLM_PROVIDER=openai OPENAI_API_KEY=sk-... \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
+  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
 ```
 
 Claude CLI (subscription auth, no API key needed):
 
 ```
 SMIFF_LLM_PROVIDER=claude-cli \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
+  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
 ```
 
 Optionally override the model:
 
 ```
 SMIFF_MODEL=claude-sonnet-4-6 ANTHROPIC_API_KEY=sk-... \
-  dotnet run --project ~/work/tools/smiff/src/Smiff -- <pr-number>
+  dotnet run --project ~/work/tools/smiff/src/Smiff -- analyze <pr-number>
+```
+
+### `render <analysis-file>`
+
+Starts the local web server using a previously-saved analysis. No LLM call
+is made for rendering; iterate on the UI against a stable input:
+
+```
+dotnet ~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll \
+  render smiff-pr1234-20260525-143022.json
 ```
 
 The tool prints `Open: http://localhost:<port>`. Open that in a browser.
 Ctrl+C to stop; nothing is persisted.
+
+For chat to work in `render`, set `SMIFF_LLM_PROVIDER` (and the
+provider-specific env). If unset, the page still renders but chat submit
+will error.
 
 ## Design
 
