@@ -43,17 +43,27 @@ app.Lifetime.ApplicationStarted.Register(() =>
     Console.WriteLine($"Open: http://localhost:{port}");
     _ = Task.Run(async () =>
     {
-        var scope = app.Services.CreateScope();
-        var sessions = scope.ServiceProvider.GetRequiredService<SessionStore>();
-        var repo = scope.ServiceProvider.GetRequiredService<RepoService>();
-        var diff = scope.ServiceProvider.GetRequiredService<DiffProvider>();
-        var analyzer = scope.ServiceProvider.GetRequiredService<Analyzer>();
+        try
+        {
+            var scope = app.Services.CreateScope();
+            var sessions = scope.ServiceProvider.GetRequiredService<SessionStore>();
+            var repo = scope.ServiceProvider.GetRequiredService<RepoService>();
+            var diff = scope.ServiceProvider.GetRequiredService<DiffProvider>();
+            var analyzer = scope.ServiceProvider.GetRequiredService<Analyzer>();
 
-        var s = sessions.Current;
-        var diffText = diff.UnifiedDiff(s.LeftRef, s.RightRef);
-        var files = diff.ChangedPaths(s.LeftRef, s.RightRef)
-            .ToDictionary(p => p, p => repo.ReadBlob(s.RightRef, p) ?? "");
-        await analyzer.RunAsync(s, diffText, files);
+            var s = sessions.Current;
+            var diffText = diff.UnifiedDiff(s.LeftRef, s.RightRef);
+            var files = diff.ChangedPaths(s.LeftRef, s.RightRef)
+                .ToDictionary(p => p, p => repo.ReadBlob(s.RightRef, p) ?? "");
+            await analyzer.RunAsync(s, diffText, files);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Analyzer background task failed: {ex}");
+            var sessions = app.Services.GetRequiredService<SessionStore>();
+            sessions.Current.Analysis = new Analysis(
+                AnalysisStatus.Failed, new(), $"Background task failed: {ex.Message}");
+        }
     });
 });
 

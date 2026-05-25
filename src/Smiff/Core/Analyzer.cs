@@ -32,14 +32,27 @@ public sealed class Analyzer
             return;
         }
 
-        var raw = await _llm.CompleteAsync(prompt.System, prompt.User, MaxTokens, ct);
+        string raw;
+        try { raw = await _llm.CompleteAsync(prompt.System, prompt.User, MaxTokens, ct); }
+        catch (Exception ex)
+        {
+            _log.Warn($"Analyzer LLM call failed: {ex.Message}");
+            session.Analysis = new Analysis(AnalysisStatus.Failed, new(), $"LLM call failed: {ex.Message}");
+            return;
+        }
 
         if (!TryParse(raw, out var parsed, out var error))
         {
             _log.Warn($"First analyzer JSON parse failed: {error}");
             var retryPrompt = prompt.User + "\n\nYour previous response was not valid JSON. " +
                               "Return ONLY a JSON object matching the schema.";
-            raw = await _llm.CompleteAsync(prompt.System, retryPrompt, MaxTokens, ct);
+            try { raw = await _llm.CompleteAsync(prompt.System, retryPrompt, MaxTokens, ct); }
+            catch (Exception ex)
+            {
+                _log.Warn($"Analyzer LLM retry failed: {ex.Message}");
+                session.Analysis = new Analysis(AnalysisStatus.Failed, new(), $"LLM call failed: {ex.Message}");
+                return;
+            }
 
             if (!TryParse(raw, out parsed, out error))
             {

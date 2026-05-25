@@ -57,13 +57,16 @@ public sealed class ClaudeCliClient : ILlmClient
         using var process = new Process { StartInfo = psi };
         process.Start();
 
+        // Drain stdout/stderr concurrently with writing stdin. A large prompt
+        // (diff + files) plus any startup chatter on stderr can fill the kernel
+        // pipe buffer (~64KB) and deadlock if we write stdin to completion first.
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stderrTask = process.StandardError.ReadToEndAsync(ct);
+
         await process.StandardInput.WriteAsync(userPrompt.AsMemory(), ct);
         process.StandardInput.Close();
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        var stderrTask = process.StandardError.ReadToEndAsync(ct);
         await process.WaitForExitAsync(ct);
-
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
 
