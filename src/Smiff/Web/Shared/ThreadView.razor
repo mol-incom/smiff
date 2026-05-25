@@ -1,0 +1,83 @@
+@inject SessionStore Sessions
+@inject AnnotationService Annotations
+@inject ChatService Chat
+@implements IDisposable
+
+<div class="thread">
+    @foreach (var m in CurrentMessages())
+    {
+        <div class="msg msg-@(m.Role.ToString().ToLowerInvariant())">
+            <span class="role">@(m.Role == MessageRole.User ? "You" : "Claude")</span>
+            <div class="body">@((MarkupString)RenderMarkdown(m.Content))</div>
+        </div>
+    }
+    <form @onsubmit="OnSubmit" @onsubmit:preventDefault>
+        <textarea @bind="_draft" placeholder="Reply…" rows="2" disabled="@_inFlight"></textarea>
+        <button type="submit" disabled="@(_inFlight || string.IsNullOrWhiteSpace(_draft))">
+            @(_inFlight ? "…" : "Send")
+        </button>
+    </form>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid AnnotationId { get; set; }
+
+    private string _draft = "";
+    private bool _inFlight;
+    private CancellationTokenSource _cts = new();
+
+    private IReadOnlyList<ThreadMessage> CurrentMessages() =>
+        Annotations.Find(AnnotationId).Thread.Messages;
+
+    private async Task OnSubmit()
+    {
+        if (string.IsNullOrWhiteSpace(_draft) || _inFlight) return;
+        var userMsg = _draft.Trim();
+        _draft = "";
+        _inFlight = true;
+        Annotations.AppendUserMessage(AnnotationId, userMsg);
+        StateHasChanged();
+
+        var ann = Annotations.Find(AnnotationId);
+        var system = BuildSystemContext(ann);
+
+        Annotations.AppendAssistantMessage(AnnotationId, "");
+        StateHasChanged();
+
+        try
+        {
+            var acc = new System.Text.StringBuilder();
+            await foreach (var chunk in Chat.StreamAsync(system, ann.Thread.Messages
+                .Take(ann.Thread.Messages.Count - 1).ToList(), _cts.Token))
+            {
+                acc.Append(chunk);
+                ReplaceLastAssistantMessage(acc.ToString());
+                StateHasChanged();
+            }
+        }
+        finally { _inFlight = false; StateHasChanged(); }
+    }
+
+    private void ReplaceLastAssistantMessage(string content)
+    {
+        var ann = Annotations.Find(AnnotationId);
+        var idx = ann.Thread.Messages.Count - 1;
+        var last = ann.Thread.Messages[idx];
+        ann.Thread.Messages[idx] = last with { Content = content };
+    }
+
+    private string BuildSystemContext(Annotation ann)
+    {
+        var s = Sessions.Current;
+        return $"You are reviewing PR #{s.Source.PrNumber} '{s.Source.Title}'. " +
+               "Be concise. Cite specific lines when relevant.";
+    }
+
+    private static string RenderMarkdown(string md) =>
+        string.IsNullOrEmpty(md) ? "" : Markdig.Markdown.ToHtml(md, MarkdownPipeline);
+
+    private static readonly Markdig.MarkdownPipeline MarkdownPipeline =
+        new Markdig.MarkdownPipelineBuilder().Build();
+
+    public void Dispose() { _cts.Cancel(); _cts.Dispose(); }
+}

@@ -17,3 +17,14 @@ h1, h2, h3 { margin: 24px 0 8px; line-height: 1.2; }
 .added-tag { background: #dff0d8; color: #2c662d; }
 .removed-tag { background: #f0d8d8; color: #6f1d1d; }
 .monaco-mount { width: 100%; }
+.annotation-card { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--warn);
+                    background: #fffbea; border-radius: 0 4px 4px 0; }
+.annotation-card .anchor { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.annotation-card .anchor-file { font-family: ui-monospace, monospace; margin-right: 8px; }
+.thread { display: flex; flex-direction: column; gap: 6px; }
+.thread .msg { padding: 4px 0; }
+.thread .role { font-size: 11px; color: var(--muted); margin-right: 6px; }
+.thread .msg .body p { margin: 2px 0; }
+.thread form { display: flex; gap: 6px; margin-top: 4px; }
+.thread textarea { flex: 1; resize: vertical; font: inherit; padding: 4px 6px; }
+.thread button { padding: 4px 10px; }

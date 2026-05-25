@@ -1,0 +1,23 @@
+@inject AnnotationService Annotations
+
+<div class="annotation-card @SeverityClass()">
+    <div class="anchor">
+        @if (Annotation.Line is { } l)
+        {
+            <span class="anchor-file">@l.File:@l.LineRange.FromLine</span>
+        }
+        <span class="author">@(Annotation.Author == Author.Llm ? "Claude" : "you")</span>
+    </div>
+    <ThreadView AnnotationId="@Annotation.Id" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Annotation Annotation { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Annotations.EnsureRegistered(Annotation);
+    }
+
+    private string SeverityClass() => "annotation"; // v1: no severity-driven styling
+}

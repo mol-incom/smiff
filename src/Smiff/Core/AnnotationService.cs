@@ -40,4 +40,11 @@ public sealed class AnnotationService
 
     public Annotation Find(Guid id) =>
         _store.Current.Annotations.First(a => a.Id == id);
+
+    /// <summary>Registers an annotation in the store if it is not already present.</summary>
+    public void EnsureRegistered(Annotation annotation)
+    {
+        if (!_store.Current.Annotations.Any(a => a.Id == annotation.Id))
+            _store.Current.Annotations.Add(annotation);
+    }
 }
