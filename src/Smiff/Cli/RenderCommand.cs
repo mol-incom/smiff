@@ -44,6 +44,11 @@ public static class RenderCommand
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions());
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+        // CreateBuilder only wires up the static web assets manifest in the
+        // Development environment. We ship as a compiled DLL that runs in
+        // Production, so load it explicitly — otherwise blazor.web.js,
+        // site.css and monaco-interop.js all 404.
+        builder.WebHost.UseStaticWebAssets();
 
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         builder.Services.AddSingleton<SessionStore>(_ =>
