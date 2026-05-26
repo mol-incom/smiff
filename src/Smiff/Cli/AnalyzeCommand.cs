@@ -61,12 +61,7 @@ public static class AnalyzeCommand
         var files = diffProvider.ChangedPaths(session.LeftRef, session.RightRef)
             .ToDictionary(p => p, p => repo.ReadBlob(session.RightRef, p) ?? "");
 
-        ILlmClient llmClient = llm.Provider switch
-        {
-            LlmProvider.OpenAi => new OpenAiClient(llm.Model),
-            LlmProvider.ClaudeCli => new ClaudeCliClient(llm.Model),
-            _ => new AnthropicApiClient(llm.Model),
-        };
+        ILlmClient llmClient = LlmClientFactory.Create(llm);
 
         var analyzer = new Analyzer(llmClient, log);
         await analyzer.RunAsync(session, diffText, files);

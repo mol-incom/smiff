@@ -1,4 +1,5 @@
 using System.ClientModel;
+using OpenAI;
 using OpenAI.Chat;
 
 namespace Smiff.Llm;
@@ -7,11 +8,20 @@ public sealed class OpenAiClient : ILlmClient
 {
     private readonly ChatClient _chat;
 
-    public OpenAiClient(string model)
+    public OpenAiClient(string model, string apiKey, Uri? endpoint = null)
     {
-        var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
-            ?? throw new InvalidOperationException("OPENAI_API_KEY is not set.");
-        _chat = new ChatClient(model: model, apiKey: apiKey);
+        var credential = new ApiKeyCredential(apiKey);
+        if (endpoint is null)
+        {
+            _chat = new ChatClient(model, credential);
+        }
+        else
+        {
+#pragma warning disable OPENAI001 // OpenAIClientOptions.Endpoint is experimental
+            var options = new OpenAIClientOptions { Endpoint = endpoint };
+#pragma warning restore OPENAI001
+            _chat = new ChatClient(model, credential, options);
+        }
     }
 
     public async Task<string> CompleteAsync(

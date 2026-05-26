@@ -12,19 +12,27 @@ document-style local web page with per-annotation chat.
 
 ## LLM provider
 
-Pick one of three providers via `SMIFF_LLM_PROVIDER` (default: `anthropic`):
+Pick one of four providers via `SMIFF_LLM_PROVIDER` (default: `anthropic`):
 
-| Provider     | `SMIFF_LLM_PROVIDER` | Required          | Default `SMIFF_MODEL` |
-| ------------ | -------------------- | ----------------- | --------------------- |
-| Anthropic API| `anthropic`          | `ANTHROPIC_API_KEY` | `claude-opus-4-7`   |
-| OpenAI API   | `openai`             | `OPENAI_API_KEY`  | `gpt-5`               |
-| Claude CLI   | `claude-cli`         | `claude` on PATH, logged in (`claude /login`) | `claude-opus-4-7` |
+| Provider      | `SMIFF_LLM_PROVIDER` | Required                                            | Default `SMIFF_MODEL` |
+| ------------- | -------------------- | --------------------------------------------------- | --------------------- |
+| Anthropic API | `anthropic`          | `SMIFF_ANTHROPIC_API_KEY`                           | `claude-opus-4-7`     |
+| OpenAI API    | `openai`             | `SMIFF_OPENAI_API_KEY`                              | `gpt-5`               |
+| GitHub Models | `github-models`      | `SMIFF_GITHUB_TOKEN` (PAT with `models:read` scope) | `gpt-5.5`             |
+| Claude CLI    | `claude-cli`         | `claude` on PATH, logged in (`claude /login`)       | `claude-opus-4-7`     |
 
 The `claude-cli` provider shells out to `claude -p` and uses whatever auth
-Claude Code itself has (subscription OAuth or `ANTHROPIC_API_KEY`). Useful
+Claude Code itself has (subscription OAuth or an Anthropic API key). Useful
 when you have a Claude.ai/Claude Code subscription but no standalone API
 key. Note: subscription quotas apply, no real token streaming (output is
 buffered), and it depends on the locally installed `claude` binary.
+
+The `github-models` provider talks to GitHub's hosted inference endpoint
+(`models.inference.ai.azure.com`). The free tier is heavily rate-limited
+and intended for prototyping; a real `analyze` run on a substantial diff
+will likely hit the per-minute cap. A GitHub Copilot subscription does
+*not* lift these limits — paid usage bills through a linked Azure
+subscription instead.
 
 ## Build
 
@@ -55,14 +63,21 @@ analysis to a timestamped JSON file in cwd:
 
 ```
 cd /path/to/some-cloned-github-repo
-ANTHROPIC_API_KEY=sk-... dotnet $SMIFF analyze <pr-number>
+SMIFF_ANTHROPIC_API_KEY=sk-... dotnet $SMIFF analyze <pr-number>
 # → smiff-pr1234-20260525-143022.json
 ```
 
 OpenAI:
 
 ```
-SMIFF_LLM_PROVIDER=openai OPENAI_API_KEY=sk-... \
+SMIFF_LLM_PROVIDER=openai SMIFF_OPENAI_API_KEY=sk-... \
+  dotnet $SMIFF analyze <pr-number>
+```
+
+GitHub Models (PAT-driven, free tier):
+
+```
+SMIFF_LLM_PROVIDER=github-models SMIFF_GITHUB_TOKEN=ghp_... \
   dotnet $SMIFF analyze <pr-number>
 ```
 
@@ -75,7 +90,7 @@ SMIFF_LLM_PROVIDER=claude-cli dotnet $SMIFF analyze <pr-number>
 Optionally override the model:
 
 ```
-SMIFF_MODEL=claude-sonnet-4-6 ANTHROPIC_API_KEY=sk-... \
+SMIFF_MODEL=claude-sonnet-4-6 SMIFF_ANTHROPIC_API_KEY=sk-... \
   dotnet $SMIFF analyze <pr-number>
 ```
 

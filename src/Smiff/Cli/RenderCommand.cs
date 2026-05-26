@@ -55,13 +55,9 @@ public static class RenderCommand
         builder.Services.AddSingleton(_ => new RepoService(file.Subject.RepoPath));
         builder.Services.AddSingleton<DiffProvider>();
         builder.Services.AddSingleton<AnnotationService>();
-        builder.Services.AddSingleton<ILlmClient>(_ => llm switch
-        {
-            null => new UnavailableLlmClient(),
-            { Provider: LlmProvider.OpenAi } => new OpenAiClient(llm.Model),
-            { Provider: LlmProvider.ClaudeCli } => new ClaudeCliClient(llm.Model),
-            _ => new AnthropicApiClient(llm.Model),
-        });
+        builder.Services.AddSingleton<ILlmClient>(_ => llm is null
+            ? new UnavailableLlmClient()
+            : LlmClientFactory.Create(llm));
         builder.Services.AddSingleton<IAnalyzerLog, ConsoleAnalyzerLog>();
         builder.Services.AddSingleton<ChatService>();
 
