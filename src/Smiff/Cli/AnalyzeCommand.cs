@@ -63,7 +63,9 @@ public static class AnalyzeCommand
 
         ILlmClient llmClient = llm.Provider switch
         {
-            LlmProvider.OpenAi => new OpenAiClient(llm.Model),
+            LlmProvider.OpenAi => new OpenAiClient(
+                llm.Model,
+                Environment.GetEnvironmentVariable("SMIFF_OPENAI_API_KEY")!),
             LlmProvider.ClaudeCli => new ClaudeCliClient(llm.Model),
             _ => new AnthropicApiClient(
                 llm.Model,

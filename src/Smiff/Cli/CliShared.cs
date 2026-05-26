@@ -55,9 +55,9 @@ public static class CliShared
                 defaultModel = "claude-opus-4-7";
                 break;
             case "openai":
-                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENAI_API_KEY")))
+                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMIFF_OPENAI_API_KEY")))
                 {
-                    Console.Error.WriteLine("OPENAI_API_KEY is not set.");
+                    Console.Error.WriteLine("SMIFF_OPENAI_API_KEY is not set.");
                     return null;
                 }
                 provider = LlmProvider.OpenAi;

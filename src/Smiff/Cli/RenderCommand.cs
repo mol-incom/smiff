@@ -58,7 +58,9 @@ public static class RenderCommand
         builder.Services.AddSingleton<ILlmClient>(_ => llm switch
         {
             null => new UnavailableLlmClient(),
-            { Provider: LlmProvider.OpenAi } => new OpenAiClient(llm.Model),
+            { Provider: LlmProvider.OpenAi } => new OpenAiClient(
+                llm.Model,
+                Environment.GetEnvironmentVariable("SMIFF_OPENAI_API_KEY")!),
             { Provider: LlmProvider.ClaudeCli } => new ClaudeCliClient(llm.Model),
             _ => new AnthropicApiClient(
                 llm.Model,
