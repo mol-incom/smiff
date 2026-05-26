@@ -55,14 +55,21 @@ shell's working directory is preserved:
 SMIFF=~/work/tools/smiff/src/Smiff/bin/Debug/net10.0/Smiff.dll
 ```
 
-> **Do not use `dotnet run --project …`** — Smiff is a `Microsoft.NET.Sdk.Web`
-> project, and the Web SDK sets MSBuild's `RunWorkingDirectory` to the project
-> directory. `dotnet run` launches the binary with that as its cwd, which
-> breaks `analyze`'s repo discovery (it walks up from cwd and finds the smiff
-> repo instead of your target) and writes the output JSON next to the smiff
-> sources. `--no-launch-profile` does **not** help. Use the compiled DLL
-> invocations below — they bypass `dotnet run` and preserve the calling
-> shell's pwd.
+> **Prefer the compiled DLL over `dotnet run --project …`.** Smiff is a
+> `Microsoft.NET.Sdk.Web` project, and the Web SDK sets MSBuild's
+> `RunWorkingDirectory` to the project directory. `dotnet run` launches the
+> binary with that as its cwd, which breaks any path resolved relative to your
+> shell's pwd: `analyze`'s repo discovery walks up from cwd and finds the smiff
+> repo instead of your target (and writes the output JSON next to the smiff
+> sources), and `render` looks for a relative analysis-file argument under the
+> smiff sources rather than where you are. The DLL invocations below bypass
+> `dotnet run` entirely and preserve the calling shell's pwd.
+>
+> If you do want `dotnet run`, override the working directory back to your
+> shell's pwd with `--property:RunWorkingDirectory=.`:
+>
+>     dotnet run --project ~/work/tools/smiff/src/Smiff \
+>       --property:RunWorkingDirectory=. -- analyze <pr-number>
 
 ### `analyze <pr-number>`
 
