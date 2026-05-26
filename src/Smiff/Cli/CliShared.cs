@@ -46,9 +46,9 @@ public static class CliShared
         switch (providerStr)
         {
             case "anthropic":
-                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMIFF_ANTHROPIC_API_KEY")))
                 {
-                    Console.Error.WriteLine("ANTHROPIC_API_KEY is not set.");
+                    Console.Error.WriteLine("SMIFF_ANTHROPIC_API_KEY is not set.");
                     return null;
                 }
                 provider = LlmProvider.Anthropic;

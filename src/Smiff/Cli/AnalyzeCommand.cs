@@ -65,7 +65,9 @@ public static class AnalyzeCommand
         {
             LlmProvider.OpenAi => new OpenAiClient(llm.Model),
             LlmProvider.ClaudeCli => new ClaudeCliClient(llm.Model),
-            _ => new AnthropicApiClient(llm.Model),
+            _ => new AnthropicApiClient(
+                llm.Model,
+                Environment.GetEnvironmentVariable("SMIFF_ANTHROPIC_API_KEY")!),
         };
 
         var analyzer = new Analyzer(llmClient, log);

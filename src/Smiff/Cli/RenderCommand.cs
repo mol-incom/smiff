@@ -60,7 +60,9 @@ public static class RenderCommand
             null => new UnavailableLlmClient(),
             { Provider: LlmProvider.OpenAi } => new OpenAiClient(llm.Model),
             { Provider: LlmProvider.ClaudeCli } => new ClaudeCliClient(llm.Model),
-            _ => new AnthropicApiClient(llm.Model),
+            _ => new AnthropicApiClient(
+                llm.Model,
+                Environment.GetEnvironmentVariable("SMIFF_ANTHROPIC_API_KEY")!),
         });
         builder.Services.AddSingleton<IAnalyzerLog, ConsoleAnalyzerLog>();
         builder.Services.AddSingleton<ChatService>();
