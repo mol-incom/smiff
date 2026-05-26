@@ -4,9 +4,9 @@ using Smiff.Adapters;
 
 namespace Smiff.Cli;
 
-public enum LlmProvider { Anthropic, OpenAi, ClaudeCli }
+public enum LlmProvider { Anthropic, OpenAi, ClaudeCli, GitHubModels }
 
-public sealed record LlmProviderConfig(LlmProvider Provider, string Model);
+public sealed record LlmProviderConfig(LlmProvider Provider, string Model, string? ApiKey);
 
 public static class CliShared
 {
@@ -43,10 +43,12 @@ public static class CliShared
         var providerStr = (raw ?? "anthropic").Trim().ToLowerInvariant();
         LlmProvider provider;
         string defaultModel;
+        string? apiKey = null;
         switch (providerStr)
         {
             case "anthropic":
-                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMIFF_ANTHROPIC_API_KEY")))
+                apiKey = Environment.GetEnvironmentVariable("SMIFF_ANTHROPIC_API_KEY");
+                if (string.IsNullOrWhiteSpace(apiKey))
                 {
                     Console.Error.WriteLine("SMIFF_ANTHROPIC_API_KEY is not set.");
                     return null;
@@ -55,13 +57,24 @@ public static class CliShared
                 defaultModel = "claude-opus-4-7";
                 break;
             case "openai":
-                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SMIFF_OPENAI_API_KEY")))
+                apiKey = Environment.GetEnvironmentVariable("SMIFF_OPENAI_API_KEY");
+                if (string.IsNullOrWhiteSpace(apiKey))
                 {
                     Console.Error.WriteLine("SMIFF_OPENAI_API_KEY is not set.");
                     return null;
                 }
                 provider = LlmProvider.OpenAi;
                 defaultModel = "gpt-5";
+                break;
+            case "github-models":
+                apiKey = Environment.GetEnvironmentVariable("SMIFF_GITHUB_TOKEN");
+                if (string.IsNullOrWhiteSpace(apiKey))
+                {
+                    Console.Error.WriteLine("SMIFF_GITHUB_TOKEN is not set.");
+                    return null;
+                }
+                provider = LlmProvider.GitHubModels;
+                defaultModel = "gpt-5.5";
                 break;
             case "claude-cli":
                 if (!await CheckClaudeCliAsync(runner, cwd))
@@ -75,12 +88,12 @@ public static class CliShared
                 break;
             default:
                 Console.Error.WriteLine(
-                    $"unknown SMIFF_LLM_PROVIDER '{providerStr}'. Valid: anthropic, openai, claude-cli.");
+                    $"unknown SMIFF_LLM_PROVIDER '{providerStr}'. Valid: anthropic, openai, github-models, claude-cli.");
                 return null;
         }
 
         var model = Environment.GetEnvironmentVariable("SMIFF_MODEL") ?? defaultModel;
-        return new LlmProviderConfig(provider, model);
+        return new LlmProviderConfig(provider, model, apiKey);
     }
 
     public static int PickFreePort()
