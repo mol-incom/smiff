@@ -28,11 +28,15 @@ key. Note: subscription quotas apply, no real token streaming (output is
 buffered), and it depends on the locally installed `claude` binary.
 
 The `github-models` provider talks to GitHub's hosted inference endpoint
-(`models.inference.ai.azure.com`). The free tier is heavily rate-limited
-and intended for prototyping; a real `analyze` run on a substantial diff
-will likely hit the per-minute cap. A GitHub Copilot subscription does
-*not* lift these limits — paid usage bills through a linked Azure
-subscription instead.
+(`models.inference.ai.azure.com`). The free tier is for prototyping, not
+production: limits are tight (roughly 10–15 requests/min and 50–150/day
+for higher-tier models), so a real `analyze` run on a substantial diff
+can hit the per-request token ceiling or the daily cap. Your Copilot plan
+slightly raises the *free* limits (Enterprise seats get the highest free
+tier), but Copilot is neither required nor sufficient for production use.
+For real throughput, opt into paid GitHub Models — billed separately from
+Copilot, per-token via your GitHub payment method — or bring your own
+Azure/OpenAI key.
 
 ## Build
 

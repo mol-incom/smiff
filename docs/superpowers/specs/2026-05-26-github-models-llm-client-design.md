@@ -28,12 +28,22 @@ code anyway:
 
 ## Follow-ups (out of scope for this spec)
 
-- Verify whether a GitHub Copilot subscription has any cross-product effect on
-  GitHub Models quota (e.g. elevated rate limits for Copilot Business/
-  Enterprise seats). As of design time the two products bill separately and
-  Copilot does not lift Models limits, but this could change and is worth
-  re-checking before promoting `github-models` from "prototyping" to "real
-  usage" in docs.
+- ~~Verify whether a GitHub Copilot subscription has any cross-product effect on
+  GitHub Models quota.~~ **Resolved 2026-05-26.** Findings:
+  - The GitHub Models *free*-tier rate-limit table is indexed by Copilot plan
+    (Free / Pro / Business / Enterprise). Enterprise seats get the highest free
+    limits (e.g. low-tier models 20 req/min & 450/day vs. 15 & 150 for the
+    other tiers; high-tier 15 req/min & 150/day vs. 10 & 50). So Copilot tier
+    *does* modestly raise free limits — the earlier "Copilot does not lift
+    Models limits" assumption was wrong on this point.
+  - Billing is nonetheless separate: GitHub docs state "Billing for GitHub
+    Models is separate from billing for GitHub Copilot." Paid GitHub Models
+    does not consume Copilot AI Credits; it's flat per-token (~$0.00001/token
+    unit) via the GitHub payment method, or BYOK billed through Azure/OpenAI.
+  - Practical upshot for Smiff: Copilot is neither required nor sufficient for
+    production `github-models` use. The free tier (even Enterprise) is
+    prototyping-only; a real `analyze` run can exhaust per-request token
+    ceilings. README updated accordingly.
 
 ## Components
 
