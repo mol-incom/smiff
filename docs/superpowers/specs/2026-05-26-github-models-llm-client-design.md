@@ -26,17 +26,14 @@ code anyway:
 - Retrofitting `LlmRateLimitException` to `AnthropicApiClient` and
   `OpenAiClient`. They can be migrated when retry logic actually lands.
 
-## What is "Azure.AI.Inference"?
+## Follow-ups (out of scope for this spec)
 
-In ML, *inference* is the runtime side of a trained model: feeding inputs in,
-getting outputs out (as opposed to *training*, where weights are computed).
-Azure has a published spec called the **Azure AI Model Inference API** — a
-single OpenAI-shaped contract (`POST /chat/completions`, etc.) that fronts
-many model providers (OpenAI, Llama, Mistral, Phi, Cohere, …) once they're
-deployed to Azure AI Foundry. **GitHub Models** is a curated, rate-limited
-free tier on that same spec — see the host name itself:
-`models.inference.ai.azure.com`. `Azure.AI.Inference` is the .NET SDK for the
-spec, deliberately model-agnostic within the family.
+- Verify whether a GitHub Copilot subscription has any cross-product effect on
+  GitHub Models quota (e.g. elevated rate limits for Copilot Business/
+  Enterprise seats). As of design time the two products bill separately and
+  Copilot does not lift Models limits, but this could change and is worth
+  re-checking before promoting `github-models` from "prototyping" to "real
+  usage" in docs.
 
 ## Components
 
