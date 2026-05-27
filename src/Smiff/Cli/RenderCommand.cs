@@ -9,9 +9,9 @@ public static class RenderCommand
 {
     public static async Task<int> RunAsync(string[] args)
     {
-        if (!TryParseArgs(args, out var filePath, out var requestedPort))
+        if (!TryParseArgs(args, out var filePath, out var requestedPort, out var sourceDir))
         {
-            Console.Error.WriteLine("usage: smiff render <analysis-file> [--port <N>]");
+            Console.Error.WriteLine("usage: smiff render <analysis-file> [--port <N>] [--source-dir <dir>]");
             return 1;
         }
 
@@ -29,15 +29,36 @@ public static class RenderCommand
             return 1;
         }
 
-        if (!Directory.Exists(Path.Combine(file.Subject.RepoPath, ".git")))
+        // Choose where blob content comes from. Default is the real git repo
+        // recorded in the analysis file; --source-dir reads plain files instead
+        // (git out of the loop), so the repo need not exist on this machine.
+        Func<ISourceRepository> makeSource;
+        string llmCwd;
+        if (sourceDir is not null)
         {
-            Console.Error.WriteLine(
-                $"repo path from analysis file not found: {file.Subject.RepoPath}");
-            return 1;
+            if (!Directory.Exists(sourceDir))
+            {
+                Console.Error.WriteLine($"--source-dir not found: {sourceDir}");
+                return 1;
+            }
+            var fullSourceDir = Path.GetFullPath(sourceDir);
+            makeSource = () => new DiskSourceRepository(fullSourceDir);
+            llmCwd = fullSourceDir;
+        }
+        else
+        {
+            if (!Directory.Exists(Path.Combine(file.Subject.RepoPath, ".git")))
+            {
+                Console.Error.WriteLine(
+                    $"repo path from analysis file not found: {file.Subject.RepoPath}");
+                return 1;
+            }
+            makeSource = () => new GitSourceRepository(file.Subject.RepoPath);
+            llmCwd = file.Subject.RepoPath;
         }
 
         var runner = new ProcessRunner();
-        var llm = await CliShared.ResolveLlmProviderAsync(runner, file.Subject.RepoPath, required: false);
+        var llm = await CliShared.ResolveLlmProviderAsync(runner, llmCwd, required: false);
         var port = requestedPort ?? CliShared.PickFreePort();
 
         var session = AnalysisFileIo.ToSession(file);
@@ -57,8 +78,7 @@ public static class RenderCommand
             store.Set(session);
             return store;
         });
-        builder.Services.AddSingleton<ISourceRepository>(
-            _ => new GitSourceRepository(file.Subject.RepoPath));
+        builder.Services.AddSingleton<ISourceRepository>(_ => makeSource());
         builder.Services.AddSingleton<AnnotationService>();
         builder.Services.AddSingleton<ILlmClient>(_ => llm is null
             ? new UnavailableLlmClient()
@@ -83,10 +103,11 @@ public static class RenderCommand
         return 0;
     }
 
-    private static bool TryParseArgs(string[] args, out string filePath, out int? port)
+    internal static bool TryParseArgs(string[] args, out string filePath, out int? port, out string? sourceDir)
     {
         filePath = "";
         port = null;
+        sourceDir = null;
         string? path = null;
         for (var i = 0; i < args.Length; i++)
         {
@@ -98,6 +119,16 @@ public static class RenderCommand
                     return false;
                 }
                 port = p;
+                i++;
+            }
+            else if (args[i] == "--source-dir")
+            {
+                if (i + 1 >= args.Length)
+                {
+                    Console.Error.WriteLine("--source-dir requires a directory path.");
+                    return false;
+                }
+                sourceDir = args[i + 1];
                 i++;
             }
             else if (path is null)
