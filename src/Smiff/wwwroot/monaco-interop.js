@@ -41,6 +41,10 @@ window.smiffMonaco = (() => {
         const editor = monaco.editor.createDiffEditor(host, {
             readOnly: true, automaticLayout: true, renderSideBySide: true,
             originalEditable: false, fontSize: 12,
+            // We load the whole file on each side; collapse the unchanged
+            // regions so the change block opens on the actual hunk instead
+            // of the (unchanged) top of the file.
+            hideUnchangedRegions: { enabled: true, contextLineCount: 3, minimumLineCount: 3 },
         });
         editor.setModel({
             original: monaco.editor.createModel(leftContent, lang),
