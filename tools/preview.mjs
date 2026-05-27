@@ -19,6 +19,7 @@ const DLL = path.join(REPO, 'src/Smiff/bin/Debug/net10.0/Smiff.dll');
 
 const args = process.argv.slice(2);
 const noBuild = args.includes('--no-build');
+const serve = args.includes('--serve');
 const out = (() => { const i = args.indexOf('--out'); return i >= 0 ? args[i + 1] : path.join(REPO, 'tools/preview.png'); })();
 
 const run = (cmd, cmdArgs, opts = {}) => new Promise((res, rej) => {
@@ -165,8 +166,18 @@ function buildAnalysis(repoPath, leftRef, rightRef) {
 
 // --- orchestration ---------------------------------------------------------
 let render;
+let serving = false;
+let cleanedUp = false;
 const repoDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'smiff-preview-repo-')));
 const jsonPath = path.join(os.tmpdir(), `smiff-preview-${process.pid}.json`);
+
+function cleanup() {
+  if (cleanedUp) return;
+  cleanedUp = true;
+  if (render) render.kill('SIGTERM');
+  fs.rmSync(repoDir, { recursive: true, force: true });
+  fs.rmSync(jsonPath, { force: true });
+}
 
 try {
   if (!noBuild) await run('dotnet', ['build', path.join(REPO, 'src/Smiff/Smiff.csproj'), '-nologo', '-v:q']);
@@ -208,11 +219,16 @@ try {
     render.on('exit', c => rej(new Error(`render exited early (${c})`)));
   });
 
+  if (serve) {
+    serving = true; // keep the server up for the user; teardown moves to the signal handler
+    for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(0); });
+    console.log(`\nServing the example analysis — open in your browser:\n\n    ${url}\n\nPress Ctrl+C to stop.`);
+    await new Promise(() => {}); // run until interrupted
+  }
+
   const { snapshot } = await shoot({ url: url.replace('localhost', '127.0.0.1'), out, wait: '.monaco-editor', full: true, size: '1500x1600' });
   console.log(`\npreview written to ${out}`);
   console.log('snapshot:', JSON.stringify(snapshot));
 } finally {
-  if (render) render.kill('SIGTERM');
-  fs.rmSync(repoDir, { recursive: true, force: true });
-  fs.rmSync(jsonPath, { force: true });
+  if (!serving) cleanup();
 }

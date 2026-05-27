@@ -11,6 +11,7 @@ After editing the render UI, **look at the result** — don't assume it renders:
 ```
 node tools/preview.mjs            # build, render a fixture, screenshot -> tools/preview.png
 node tools/preview.mjs --no-build # skip the rebuild (faster for CSS/layout tweaks)
+node tools/preview.mjs --serve    # keep it running; open the printed URL in a browser (for humans)
 ```
 
 Then Read `tools/preview.png`. The fixture is a throwaway git repo whose two

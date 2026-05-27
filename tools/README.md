@@ -6,21 +6,27 @@ install — they use Node's built-ins and your local Chrome.
 **Requirements:** Node ≥ 22 (global `WebSocket`/`fetch`) and Google Chrome.
 Override the browser with `CHROME_BIN`; the default is the macOS path.
 
-## `preview.mjs` — one-shot UI preview
+## `preview.mjs` — preview the example render
+
+Creates a throwaway git repo with two commits covering every change kind
+(modified / added-lines / removed-lines / renamed) plus annotations, then
+renders that analysis. Two modes:
 
 ```
-node tools/preview.mjs            # build, render a fixture, screenshot, tear down
+node tools/preview.mjs --serve    # render it and keep serving — open the printed URL in your browser
+node tools/preview.mjs            # build, render, screenshot to tools/preview.png, tear down
 node tools/preview.mjs --no-build # skip the dotnet build (faster)
 node tools/preview.mjs --out /tmp/x.png
 ```
 
-Creates a throwaway git repo with two commits covering every change kind
-(modified / added-lines / removed-lines / renamed) plus annotations, renders
-that analysis, and writes `tools/preview.png` (gitignored). It prints a DOM
-snapshot (`diffEditors`, decoration counts, …) so you can sanity-check the
-render without opening the image.
+**`--serve`** is how you look at the example data yourself: it prints a
+`http://localhost:<port>` URL and stays up until you press Ctrl+C (which also
+deletes the temp repo). Combine with `--no-build` to skip the rebuild.
 
-Edit the UI, re-run, look at `tools/preview.png`.
+Without `--serve` it's a one-shot loop: it writes `tools/preview.png`
+(gitignored) and prints a DOM snapshot (`diffEditors`, decoration counts, …) so
+you can sanity-check the render without opening the image. Edit the UI, re-run,
+look at `tools/preview.png`.
 
 ## `shoot.mjs` — screenshot any local page
 
