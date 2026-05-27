@@ -43,14 +43,19 @@ public class BlobEndpointTests
     }
 
     [Fact]
-    public void Read_TraversalPath_ReturnsBadRequest()
+    public void Read_TraversalPath_IsNotServed()
     {
+        // The endpoint no longer guards paths itself; the source repository
+        // refuses to resolve outside its root, so a traversal attempt aimed at
+        // a real out-of-root file is a miss (404) — never the file's content.
         var root = Directory.CreateTempSubdirectory("smiff-blob-").FullName;
+        var outside = Path.Combine(Path.GetDirectoryName(root)!, "smiff-blob-secret.txt");
+        File.WriteAllText(outside, "TOPSECRET");
         try
         {
-            BlobEndpoint.Read(new DiskSourceRepository(root), "right", "../x")
-                .Should().BeOfType<BadRequest<string>>();
+            BlobEndpoint.Read(new DiskSourceRepository(root), "right", "../../smiff-blob-secret.txt")
+                .Should().BeOfType<NotFound>();
         }
-        finally { Directory.Delete(root, true); }
+        finally { File.Delete(outside); Directory.Delete(root, true); }
     }
 }

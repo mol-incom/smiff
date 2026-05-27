@@ -12,5 +12,11 @@ public interface ISourceRepository
     /// Full text of <paramref name="path"/> as it exists at
     /// <paramref name="ref"/>, or null if the file is absent at that ref.
     /// </summary>
+    /// <remarks>
+    /// Implementations are the sole guard against path traversal: a
+    /// <paramref name="ref"/> or <paramref name="path"/> that would resolve
+    /// outside the implementation's own store MUST yield null, never content
+    /// from elsewhere. Callers (e.g. the blob endpoint) do not pre-validate.
+    /// </remarks>
     string? ReadFile(string @ref, string path);
 }
