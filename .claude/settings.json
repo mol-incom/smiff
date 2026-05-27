@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node tools/preview.mjs:*)",
+      "Bash(node tools/shoot.mjs:*)"
+    ]
+  }
+}

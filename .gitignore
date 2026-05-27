@@ -5,3 +5,5 @@ obj/
 *.user
 .vs/
 TestResults/
+tools/preview.png
+shot.png
