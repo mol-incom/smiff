@@ -39,6 +39,17 @@ dotnet src/Smiff/bin/Debug/net10.0/Smiff.dll render <analysis.json>
 
 `RenderCommand` calls `UseStaticWebAssets()` explicitly because of this.
 
+To render **without git** (e.g. on a machine that doesn't have the repo), point
+render at a directory of plain files laid out as `<dir>/<ref>/<path>`:
+
+```
+dotnet src/Smiff/bin/Debug/net10.0/Smiff.dll render <analysis.json> --source-dir <dir>
+```
+
+This skips the `.git` check and serves blob content via `DiskSourceRepository`
+instead of `GitSourceRepository`. Blob content is read by `(ref, path)` through
+`ISourceRepository` — the only git seam the render path uses.
+
 ## Tests & verifying UI work
 
 `dotnet test`. Web components are covered with bunit.
