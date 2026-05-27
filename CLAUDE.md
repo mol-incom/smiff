@@ -38,13 +38,27 @@ dotnet src/Smiff/bin/Debug/net10.0/Smiff.dll render <analysis.json>
 
 `RenderCommand` calls `UseStaticWebAssets()` explicitly because of this.
 
-## Tests
+## Tests & verifying UI work
 
-`dotnet test`. Web components are covered with bunit. For the diff-rendering
-decision specifically, `tests/Smiff.Tests/Web/ChangeBlockTests.cs` asserts which
-JS function `ChangeBlock` invokes — a change with only one side's region (added
-or removed lines) must still call `smiffMonaco.renderDiff`, never a single-file
-editor.
+`dotnet test`. Web components are covered with bunit.
+
+**Guard render-decision logic with a bunit interop test, not just eyeballs.**
+When a component chooses *which* JS function to call (or with which args),
+assert that choice in bunit (`JSRuntimeMode.Loose` records the invocation).
+`tests/Smiff.Tests/Web/ChangeBlockTests.cs` is the template: for every change
+kind — two-sided, added-only (Right), removed-only (Left), renamed — it asserts
+`ChangeBlock` invokes `smiffMonaco.renderDiff` (never a single-file editor) with
+the expected `(elementId, leftRef, leftPath, rightRef, rightPath)`. This is the
+fast hermetic guard; `node tools/preview.mjs` is the visual confirm. Extend
+these tests whenever you touch that decision.
+
+**Debugging a "render is wrong" report: screenshot the real instance first.**
+Run `node tools/shoot.mjs <url>` against the actual failing `smiff render`
+before building a repro. A hand-built fixture that populates *both* diff sides
+hides one-sided-change bugs (this exact blind spot once cost two wrong fixes) —
+so `preview.mjs`'s fixture deliberately includes added-only and removed-only
+changes. The DOM snapshot it prints (`diffEditors`, decoration counts) tells you
+which render path actually ran.
 
 ## Conventions
 
