@@ -2,13 +2,13 @@ using LibGit2Sharp;
 
 namespace Smiff.Core;
 
-public sealed class RepoService : IDisposable
+public sealed class GitSourceRepository : ISourceRepository, IDisposable
 {
     private readonly Repository _repo;
 
     public string RepoPath { get; }
 
-    public RepoService(string repoPath)
+    public GitSourceRepository(string repoPath)
     {
         RepoPath = Path.GetFullPath(repoPath);
         _repo = new Repository(RepoPath);
@@ -37,9 +37,9 @@ public sealed class RepoService : IDisposable
         return obj is Commit c ? c.Sha : null;
     }
 
-    public string? ReadBlob(string sha, string path)
+    public string? ReadFile(string @ref, string path)
     {
-        if (_repo.Lookup(sha) is not Commit commit) return null;
+        if (_repo.Lookup(@ref) is not Commit commit) return null;
         var entry = commit[path];
         if (entry?.Target is not Blob blob) return null;
         return blob.GetContentText();

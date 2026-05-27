@@ -14,7 +14,7 @@ public static class AnalyzeCommand
             return 1;
         }
 
-        var cwdRepo = RepoService.Discover(Environment.CurrentDirectory);
+        var cwdRepo = GitSourceRepository.Discover(Environment.CurrentDirectory);
         if (cwdRepo is null)
         {
             Console.Error.WriteLine(
@@ -35,7 +35,7 @@ public static class AnalyzeCommand
         var adapter = new GitHubPrAdapter(runner);
         var subject = await adapter.ResolveAsync(cwdRepo, prNumber, CancellationToken.None);
 
-        using (var probe = new RepoService(cwdRepo))
+        using (var probe = new GitSourceRepository(cwdRepo))
         {
             if (probe.ResolveRef(subject.LeftRef) is null
                 || probe.ResolveRef(subject.RightRef) is null)
@@ -54,12 +54,12 @@ public static class AnalyzeCommand
 
         var session = Session.FromSubject(subject);
         var log = new ConsoleAnalyzerLog();
-        using var repo = new RepoService(cwdRepo);
+        using var repo = new GitSourceRepository(cwdRepo);
         var diffProvider = new DiffProvider(repo);
 
         var diffText = diffProvider.UnifiedDiff(session.LeftRef, session.RightRef);
         var files = diffProvider.ChangedPaths(session.LeftRef, session.RightRef)
-            .ToDictionary(p => p, p => repo.ReadBlob(session.RightRef, p) ?? "");
+            .ToDictionary(p => p, p => repo.ReadFile(session.RightRef, p) ?? "");
 
         ILlmClient llmClient = LlmClientFactory.Create(llm);
 

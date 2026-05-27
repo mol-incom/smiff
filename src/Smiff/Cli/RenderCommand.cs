@@ -57,8 +57,8 @@ public static class RenderCommand
             store.Set(session);
             return store;
         });
-        builder.Services.AddSingleton(_ => new RepoService(file.Subject.RepoPath));
-        builder.Services.AddSingleton<DiffProvider>();
+        builder.Services.AddSingleton<ISourceRepository>(
+            _ => new GitSourceRepository(file.Subject.RepoPath));
         builder.Services.AddSingleton<AnnotationService>();
         builder.Services.AddSingleton<ILlmClient>(_ => llm is null
             ? new UnavailableLlmClient()

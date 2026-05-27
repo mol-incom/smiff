@@ -4,9 +4,9 @@ namespace Smiff.Core;
 
 public sealed class DiffProvider
 {
-    private readonly RepoService _repo;
+    private readonly GitSourceRepository _repo;
 
-    public DiffProvider(RepoService repo) => _repo = repo;
+    public DiffProvider(GitSourceRepository repo) => _repo = repo;
 
     public string UnifiedDiff(string leftRef, string rightRef, int contextLines = 10)
     {

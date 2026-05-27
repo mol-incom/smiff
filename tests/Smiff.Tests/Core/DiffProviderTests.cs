@@ -13,7 +13,7 @@ public class DiffProviderTests
         var c1 = repo.Commit("v1", new() { ["a.txt"] = "alpha\nbeta\ngamma\n" });
         var c2 = repo.Commit("v2", new() { ["a.txt"] = "alpha\nDELTA\ngamma\n" });
 
-        using var svc = new RepoService(repo.Path);
+        using var svc = new GitSourceRepository(repo.Path);
         var diff = new DiffProvider(svc);
 
         var patch = diff.UnifiedDiff(c1.Sha, c2.Sha);
@@ -28,7 +28,7 @@ public class DiffProviderTests
     {
         using var repo = new TempGitRepo();
         var c = repo.Commit("init", new() { ["a.txt"] = "x\n" });
-        using var svc = new RepoService(repo.Path);
+        using var svc = new GitSourceRepository(repo.Path);
         var diff = new DiffProvider(svc);
 
         diff.UnifiedDiff(c.Sha, c.Sha).Should().BeEmpty();
@@ -41,7 +41,7 @@ public class DiffProviderTests
         var c1 = repo.Commit("v1", new() { ["a.txt"] = "x", ["b.txt"] = "y" });
         var c2 = repo.Commit("v2", new() { ["a.txt"] = "xx", ["c.txt"] = "z" });
 
-        using var svc = new RepoService(repo.Path);
+        using var svc = new GitSourceRepository(repo.Path);
         var diff = new DiffProvider(svc);
 
         var paths = diff.ChangedPaths(c1.Sha, c2.Sha).ToHashSet();
