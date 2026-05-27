@@ -14,10 +14,13 @@ node tools/preview.mjs --no-build # skip the rebuild (faster for CSS/layout twea
 node tools/preview.mjs --serve    # keep it running; open the printed URL in a browser (for humans)
 ```
 
-Then Read `tools/preview.png`. The fixture is a throwaway git repo whose two
-commits cover every change kind (modified / added-lines / removed-lines /
-renamed) plus annotations, so all UI states are on one page. The command also
-prints a DOM snapshot (`diffEditors`, insert/delete decoration counts, …).
+Then Read `tools/preview.png`. The fixture is a throwaway directory of plain
+files laid out as `<dir>/<ref>/<path>` (no git — rendered via `render
+--source-dir`) whose two sides cover every change kind (modified / added-lines /
+removed-lines / renamed) plus annotations, so all UI states are on one page. A
+file present on only one side (so its missing-side blob 404s → empty) is what
+produces the all-added / all-removed states — keep that asymmetry. The command
+also prints a DOM snapshot (`diffEditors`, insert/delete decoration counts, …).
 
 `node tools/shoot.mjs <url> [out.png] --wait <selector>` screenshots any
 already-running server (e.g. a live `smiff render`). Both tools need Node ≥ 22

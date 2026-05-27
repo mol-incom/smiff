@@ -1,11 +1,12 @@
 // One-shot preview of the `smiff render` web UI.
 //
-// Builds the app, creates a throwaway git repo with two commits that exercise
-// every change kind (modified / added-lines / removed-lines / renamed) plus
-// annotations, renders that analysis, screenshots it to tools/preview.png, and
-// tears everything down. Run it after editing the UI to see the result.
+// Builds the app, lays out a throwaway directory of plain files (no git) as
+// <dir>/<ref>/<path> that exercises every change kind (modified / added-lines /
+// removed-lines / renamed) plus annotations, renders it via `render
+// --source-dir`, screenshots it to tools/preview.png, and tears everything
+// down. Run it after editing the UI to see the result.
 //
-//   node tools/preview.mjs [--no-build] [--out <file.png>]
+//   node tools/preview.mjs [--no-build] [--serve] [--out <file.png>]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,9 +27,6 @@ const run = (cmd, cmdArgs, opts = {}) => new Promise((res, rej) => {
   const p = spawn(cmd, cmdArgs, { stdio: 'inherit', ...opts });
   p.on('exit', code => code === 0 ? res() : rej(new Error(`${cmd} exited ${code}`)));
 });
-
-const git = (dir, ...a) => run('git', ['-C', dir,
-  '-c', 'user.email=preview@smiff', '-c', 'user.name=preview', ...a]);
 
 // --- fixture content -------------------------------------------------------
 const calcV1 = `namespace Demo;
@@ -168,48 +166,51 @@ function buildAnalysis(repoPath, leftRef, rightRef) {
 let render;
 let serving = false;
 let cleanedUp = false;
-const repoDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'smiff-preview-repo-')));
+const srcDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'smiff-preview-src-')));
 const jsonPath = path.join(os.tmpdir(), `smiff-preview-${process.pid}.json`);
 
 function cleanup() {
   if (cleanedUp) return;
   cleanedUp = true;
   if (render) render.kill('SIGTERM');
-  fs.rmSync(repoDir, { recursive: true, force: true });
+  fs.rmSync(srcDir, { recursive: true, force: true });
   fs.rmSync(jsonPath, { force: true });
 }
+
+// Write <srcDir>/<ref>/<rel>. The disk source repo serves blobs by (ref, path),
+// so two ref dirs stand in for two commits — no git needed.
+const write = (ref, rel, content) => {
+  const full = path.join(srcDir, ref, rel);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content);
+};
 
 try {
   if (!noBuild) await run('dotnet', ['build', path.join(REPO, 'src/Smiff/Smiff.csproj'), '-nologo', '-v:q']);
   if (!fs.existsSync(DLL)) throw new Error(`built DLL not found at ${DLL} (drop --no-build?)`);
 
-  // two commits exercising every change kind
-  await git(repoDir, 'init', '-q');
-  fs.mkdirSync(path.join(repoDir, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(repoDir, 'src/Calculator.cs'), calcV1);
-  fs.writeFileSync(path.join(repoDir, 'src/Legacy.cs'), legacy);
-  fs.writeFileSync(path.join(repoDir, 'src/OldName.cs'), oldName);
-  await git(repoDir, 'add', '-A');
-  await git(repoDir, 'commit', '-q', '-m', 'v1');
-  fs.writeFileSync(path.join(repoDir, 'src/Calculator.cs'), calcV2);
-  fs.rmSync(path.join(repoDir, 'src/Legacy.cs'));
-  fs.rmSync(path.join(repoDir, 'src/OldName.cs'));
-  fs.writeFileSync(path.join(repoDir, 'src/NewName.cs'), newName);
-  await git(repoDir, 'add', '-A');
-  await git(repoDir, 'commit', '-q', '-m', 'v2');
+  const [leftRef, rightRef] = ['left', 'right'];
 
-  const revParse = cmd => new Promise((res, rej) => {
-    const p = spawn('git', ['-C', repoDir, 'rev-parse', cmd], { stdio: ['ignore', 'pipe', 'inherit'] });
-    let o = ''; p.stdout.on('data', d => o += d);
-    p.on('exit', c => c === 0 ? res(o.trim()) : rej(new Error('rev-parse failed')));
-  });
-  const [leftRef, rightRef] = [await revParse('HEAD~1'), await revParse('HEAD')];
+  // Two sides exercising every change kind. The asymmetry is what matters:
+  // Legacy.cs / OldName.cs exist only on the left, NewName.cs only on the
+  // right — so the missing side's blob fetch 404s -> empty, and Monaco renders
+  // it as all-removed / all-added. (Calculator.cs is present both sides:
+  // modified, with the added Multiply method.) Keep this one-sided realism —
+  // a fixture that writes every file to both sides hides one-sided bugs.
+  write(leftRef, 'src/Calculator.cs', calcV1);
+  write(leftRef, 'src/Legacy.cs', legacy);
+  write(leftRef, 'src/OldName.cs', oldName);
+  write(rightRef, 'src/Calculator.cs', calcV2);
+  write(rightRef, 'src/NewName.cs', newName);
 
-  fs.writeFileSync(jsonPath, JSON.stringify(buildAnalysis(repoDir, leftRef, rightRef), null, 2));
+  // RepoPath is unused in --source-dir mode (the .git check is skipped); pass a
+  // placeholder so it's obvious this fixture has no repo.
+  fs.writeFileSync(jsonPath, JSON.stringify(
+    buildAnalysis('<disk fixture: no git repo>', leftRef, rightRef), null, 2));
 
-  // start render and grab the port it prints
+  // start render with git out of the loop, and grab the port it prints
   const url = await new Promise((res, rej) => {
-    render = spawn('dotnet', [DLL, 'render', jsonPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+    render = spawn('dotnet', [DLL, 'render', jsonPath, '--source-dir', srcDir], { stdio: ['ignore', 'pipe', 'pipe'] });
     const to = setTimeout(() => rej(new Error('render did not start within 60s')), 60000);
     render.stdout.on('data', d => {
       const m = String(d).match(/Open:\s*(http:\/\/\S+)/);
