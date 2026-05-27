@@ -35,15 +35,15 @@
         if (!firstRender || _rendered) return;
         _rendered = true;
         var s = Sessions.Current;
-        if (Change.Left is { } l && Change.Right is { } r)
-            await JS.InvokeVoidAsync("smiffMonaco.renderDiff",
-                _elementId, s.LeftRef, l.File, s.RightRef, r.File);
-        else if (Change.Right is { } addedR)
-            await JS.InvokeVoidAsync("smiffMonaco.renderSingle",
-                _elementId, s.RightRef, addedR.File, "right");
-        else if (Change.Left is { } removedL)
-            await JS.InvokeVoidAsync("smiffMonaco.renderSingle",
-                _elementId, s.LeftRef, removedL.File, "left");
+        // A change often records only one side's region (added or removed
+        // lines), but the file itself still exists on both refs — so always
+        // render a diff. Fall back to the present side's path for the missing
+        // side; a genuinely added/removed file yields empty content on one
+        // side and diffs as all-added / all-removed.
+        var leftPath = Change.Left?.File ?? Change.Right?.File;
+        var rightPath = Change.Right?.File ?? Change.Left?.File;
+        await JS.InvokeVoidAsync("smiffMonaco.renderDiff",
+            _elementId, s.LeftRef, leftPath, s.RightRef, rightPath);
     }
 
     public async ValueTask DisposeAsync()

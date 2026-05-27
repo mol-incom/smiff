@@ -53,24 +53,10 @@ window.smiffMonaco = (() => {
         editors.set(elementId, editor);
     }
 
-    async function renderSingle(elementId, ref, path, side) {
-        const monaco = await ensureMonaco();
-        const host = document.getElementById(elementId);
-        if (!host) return;
-        const content = await fetchBlob(ref, path);
-        const lang = languageFor(path);
-        const editor = monaco.editor.create(host, {
-            value: content, language: lang, readOnly: true,
-            automaticLayout: true, fontSize: 12,
-        });
-        host.dataset.side = side;
-        editors.set(elementId, editor);
-    }
-
     function dispose(elementId) {
         const e = editors.get(elementId);
         if (e) { e.dispose(); editors.delete(elementId); }
     }
 
-    return { renderDiff, renderSingle, dispose };
+    return { renderDiff, dispose };
 })();
