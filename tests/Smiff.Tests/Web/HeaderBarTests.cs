@@ -42,4 +42,29 @@ public class HeaderBarTests : Bunit.TestContext
         cut.Find(".pr-thread-btn").Click();
         cut.Markup.Should().Contain("pr-thread-panel");
     }
+
+    [Fact]
+    public void LongRefs_AreTruncatedToEightChars()
+    {
+        var cut = Render<HeaderBar>();
+        cut.Find("code").TextContent.Should().Contain("abcdef12").And.Contain("fedcba09");
+    }
+
+    // A --source-dir render uses short human-readable refs (e.g. "left"/"right").
+    // The header must show them whole, not throw indexing past the end.
+    [Fact]
+    public void ShortRefs_RenderWhole_WithoutThrowing()
+    {
+        // Override the long-ref store from the ctor (SessionStore is one-shot,
+        // so re-register rather than re-Set); last registration wins on resolve.
+        var store = new SessionStore();
+        store.Set(Session.FromSubject(new ReviewSubject(
+            "/r", "left", "right",
+            new SourceMetadata(SourceKind.GitHubPr, "t", "a", 1, null))));
+        Services.AddSingleton(store);
+        Services.AddSingleton(new AnnotationService(store));
+
+        var cut = Render<HeaderBar>();
+        cut.Find("code").TextContent.Should().Contain("left").And.Contain("right");
+    }
 }

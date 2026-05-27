@@ -10,7 +10,7 @@
         <span class="muted">by @@@s.Source.Author</span>
     </div>
     <div class="bar-right">
-        <code>@s.LeftRef[..8] … @s.RightRef[..8]</code>
+        <code>@Short(s.LeftRef) … @Short(s.RightRef)</code>
         <button class="pr-thread-btn" @onclick="TogglePrThread">💬 PR thread</button>
     </div>
 </header>
@@ -25,6 +25,11 @@
 @code {
     private Session s => Sessions.Current;
     private bool _showPrThread;
+
+    // Refs may be 40-char SHAs (git) or short human-readable names like "left"
+    // (a --source-dir render). Show the first 8 chars of a SHA, but never index
+    // past the end of a short ref.
+    private static string Short(string @ref) => @ref.Length <= 8 ? @ref : @ref[..8];
     private Annotation? _prAnn;
 
     private void TogglePrThread() => _showPrThread = !_showPrThread;
