@@ -1,0 +1,55 @@
+Decouple smiff's `analyze` command from git the same way render was already
+decoupled, so the analyze flow can be tested without a real git repository.
+
+Context — what's already done (read these first):
+- Render was decoupled in commits 7a48f3d..a0c9ebb. The spec is
+  docs/superpowers/specs/2026-05-27-source-repository-abstraction-design.md
+  and the plan is docs/superpowers/plans/2026-05-27-source-repository-abstraction.md.
+  That work introduced `ISourceRepository` (one method, `ReadFile(ref, path)`),
+  with `GitSourceRepository` (libgit2) and `DiskSourceRepository` (plain files at
+  <root>/<ref>/<path>) as implementations. Follow that established pattern.
+- `analyze` decoupling was explicitly deferred from that task — this is the
+  follow-up.
+
+The git touchpoints in `analyze` today (src/Smiff/Cli/AnalyzeCommand.cs):
+- `GitSourceRepository.Discover(cwd)` — find the repo root from cwd.
+- `GitHubPrAdapter.ResolveAsync(...)` via `gh pr view` — resolves the PR to
+  baseRefOid/headRefOid (LeftRef/RightRef SHAs). Already behind `IProcessRunner`
+  and covered by GitHubPrAdapterTests, so it's already fakeable.
+- `GitSourceRepository.ResolveRef(ref)` — probe whether the refs exist locally.
+- `git fetch origin <refs>` (via ProcessRunner) when a ref is missing.
+- `DiffProvider.UnifiedDiff(leftRef, rightRef)` and
+  `DiffProvider.ChangedPaths(leftRef, rightRef)` — both use libgit2's Diff.Compare
+  via `GitSourceRepository.UnderlyingRepo`.
+- `GitSourceRepository.ReadFile(rightRef, path)` — already on ISourceRepository.
+
+Key observation: the `Analyzer` core (src/Smiff/Core/Analyzer.cs) is ALREADY
+decoupled — `RunAsync(session, diffText, files)` takes the unified diff as a
+string and the file contents as a Dictionary<string,string>. AnalyzerTests
+already exercises it with fakes. The part that is NOT testable without git is
+the CLI glue in AnalyzeCommand that BUILDS diffText + files from the repo.
+
+Goal: extend the `ISourceRepository` seam (and/or extract an analyze
+orchestration service out of AnalyzeCommand) so the resolve→fetch-if-needed→
+diff→read-files→analyze→write-JSON flow can run against an injected fake with no
+git on disk. Production `analyze` must behave exactly as today.
+
+Open design decisions to resolve during brainstorming (do NOT pre-decide):
+- Which methods join the interface: `ResolveRef`, `UnifiedDiff`, `ChangedPaths`?
+  Or a coarser "give me {diffText, changedPaths}" method? Weigh how a non-git
+  impl would satisfy them — computing a real unified diff without git is
+  non-trivial, but a test fake just returns canned values, and DiskSourceRepository
+  could store a precomputed diff rather than compute one.
+- Where does `Discover` / `git fetch` / GitHub PR resolution live — those are
+  about *acquiring* refs (inherently external), separate from *reading* a
+  resolved review. Probably stay as a thin git/gh shell around an injectable core.
+- Whether to introduce an `AnalyzeService`/`AnalysisRunner` core class so
+  AnalyzeCommand becomes thin CLI wiring (mirrors how render is structured).
+
+Existing test helpers you can build on: FakeProcessRunner, FakeLlmClient,
+NullAnalyzerLog, TempGitRepo (under tests/Smiff.Tests/TestHelpers).
+
+Process: use the superpowers brainstorming skill to design this first (there are
+real interface-shape decisions above), then writing-plans, then execute. Commit
+after each unit of work per CLAUDE.md. This is a personal tool committed directly
+on master.
